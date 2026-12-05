@@ -183,6 +183,8 @@ window.Auth = (function () {
 
   /* ---- seletor estilizado (lista flutuante estilo iOS) no lugar do <select> nativo ----
      O <select> continua no DOM (escondido) e guarda o valor; assim a validação e a coleta não mudam. */
+  /* rola só a lista (scrollIntoView rolaria a página inteira e, no celular, fechava o painel) */
+  const rolarLista = (lista, el) => { if (!lista || !el) return; const t = el.offsetTop, b = t + el.offsetHeight; if (t < lista.scrollTop) lista.scrollTop = t - 6; else if (b > lista.scrollTop + lista.clientHeight) lista.scrollTop = b - lista.clientHeight + 6; };
   A.selecionar = function (sel) {
     if (sel._sel) return;
     const wrap = document.createElement('div'); wrap.className = 'sel';
@@ -197,14 +199,18 @@ window.Auth = (function () {
     const atualizar = () => { const v = sel.value; txt.textContent = v ? sel.selectedOptions[0].textContent : 'Selecione'; txt.classList.toggle('sel-ph', !v); };
     atualizar(); sel.addEventListener('change', atualizar);
 
-    let painel = null, ativo = -1, buffer = '', tbuf = 0;
+    let painel = null, fundo = null, ativo = -1, buffer = '', tbuf = 0, larguraAberta = 0, topoAberto = 0;
     const fechar = (volta) => {
       if (!painel) return; painel.remove(); painel = null; btn.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('mousedown', fora, true); window.removeEventListener('resize', fechar); window.removeEventListener('scroll', rolagem, true);
-      if (volta) btn.focus();
+      if (fundo) { fundo.remove(); fundo = null; }
+      document.removeEventListener('pointerdown', fora, true); window.removeEventListener('resize', aoRedimensionar); window.removeEventListener('scroll', rolagem, true);
+      if (volta) btn.focus({ preventScroll: true });
     };
     const fora = e => { if (painel && !painel.contains(e.target) && !btn.contains(e.target)) fechar(); };
-    const rolagem = e => { if (painel && !painel.contains(e.target)) fechar(); };
+    /* no celular o teclado, a barra de endereço e o scrollIntoView disparam resize/scroll logo ao abrir: só fecha se a largura mudou
+       (girar a tela) ou se o botão saiu do lugar (rolagem de verdade) */
+    const aoRedimensionar = () => { if (innerWidth !== larguraAberta) fechar(); };
+    const rolagem = e => { if (painel && !painel.contains(e.target) && Math.abs(btn.getBoundingClientRect().top - topoAberto) > 6) fechar(); };
     const escolher = v => { sel.value = v; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); fechar(true); };
     function abrir() {
       if (painel) return fechar(true);
@@ -212,26 +218,31 @@ window.Auth = (function () {
       painel = document.createElement('div'); painel.className = 'sel-painel';
       painel.innerHTML = (ops.length > 8 ? '<div class="sel-busca"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="text" placeholder="Pesquisar" autocomplete="off" aria-label="Pesquisar"></div>' : '') +
         `<div class="sel-lista" role="listbox">${ops.map(o => `<div class="sel-op${o.value === sel.value ? ' selecionada' : ''}" role="option" data-v="${A.esc(o.value)}" aria-selected="${o.value === sel.value}"><span>${A.esc(o.textContent)}</span><i class="fa-solid fa-check" aria-hidden="true"></i></div>`).join('')}</div>`;
+      /* tela estreita: folha presa embaixo (com fundo que fecha ao toque), fácil de usar com o polegar */
+      const folha = matchMedia('(max-width:640px)').matches, toque = matchMedia('(pointer:coarse)').matches;
+      if (folha) { fundo = document.createElement('div'); fundo.className = 'sel-fundo'; fundo.addEventListener('click', () => fechar(true)); document.body.appendChild(fundo); painel.classList.add('sel-folha'); }
       document.body.appendChild(painel); btn.setAttribute('aria-expanded', 'true');
+      larguraAberta = innerWidth; topoAberto = btn.getBoundingClientRect().top;
       const r = btn.getBoundingClientRect(), abaixo = innerHeight - r.bottom - 12, acima = r.top - 12, sobe = abaixo < 220 && acima > abaixo, h = Math.min(300, sobe ? acima : abaixo);
-      painel.style.cssText = `left:${Math.max(8, Math.min(r.right - Math.max(r.width, 280), innerWidth - Math.max(r.width, 280) - 8))}px;min-width:${Math.max(r.width, 280)}px;max-height:${h}px;` + (sobe ? `bottom:${innerHeight - r.top + 6}px` : `top:${r.bottom + 6}px`);
+      if (!folha) painel.style.cssText = `left:${Math.max(8, Math.min(r.right - Math.max(r.width, 280), innerWidth - Math.max(r.width, 280) - 8))}px;min-width:${Math.max(r.width, 280)}px;max-height:${h}px;` + (sobe ? `bottom:${innerHeight - r.top + 6}px` : `top:${r.bottom + 6}px`);
       const lista = painel.querySelector('.sel-lista'), itens = () => [...lista.querySelectorAll('.sel-op:not(.escondida)')], busca = painel.querySelector('input');
-      const marcar = i => { const it = itens(); if (!it.length) return; ativo = (i + it.length) % it.length; lista.querySelectorAll('.ativo').forEach(x => x.classList.remove('ativo')); it[ativo].classList.add('ativo'); it[ativo].scrollIntoView({ block: 'nearest' }); };
+      const marcar = i => { const it = itens(); if (!it.length) return; ativo = (i + it.length) % it.length; lista.querySelectorAll('.ativo').forEach(x => x.classList.remove('ativo')); it[ativo].classList.add('ativo'); rolarLista(lista, it[ativo]); };
       const atual = lista.querySelector('.selecionada'); ativo = -1; marcar(atual ? itens().indexOf(atual) : 0);
       lista.addEventListener('mousedown', e => e.preventDefault());
       lista.addEventListener('click', e => { const o = e.target.closest('.sel-op'); if (o) escolher(o.dataset.v); });
       lista.addEventListener('mousemove', e => { const o = e.target.closest('.sel-op'); if (o && !o.classList.contains('ativo')) marcar(itens().indexOf(o)); });
       if (busca) busca.addEventListener('input', () => { const t = busca.value.toLowerCase().trim(); lista.querySelectorAll('.sel-op').forEach(o => o.classList.toggle('escondida', !o.textContent.toLowerCase().includes(t))); marcar(0); });
-      (busca || btn).focus({ preventScroll: true });
+      if (!toque) (busca || btn).focus({ preventScroll: true });   /* no toque, focar a busca abriria o teclado sozinho */
       painel.addEventListener('keydown', teclas);
-      document.addEventListener('mousedown', fora, true); window.addEventListener('resize', fechar); window.addEventListener('scroll', rolagem, true);
+      if (!folha) { document.addEventListener('pointerdown', fora, true); window.addEventListener('scroll', rolagem, true); }
+      window.addEventListener('resize', aoRedimensionar);
     }
     function teclas(e) {
       const it = [...painel.querySelectorAll('.sel-op:not(.escondida)')];
       if (e.key === 'ArrowDown') { e.preventDefault(); mover(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mover(-1); }
       else if (e.key === 'Enter') { e.preventDefault(); if (it[ativo]) escolher(it[ativo].dataset.v); }
       else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); fechar(true); }
-      function mover(d) { ativo = (ativo + d + it.length) % it.length; painel.querySelectorAll('.ativo').forEach(x => x.classList.remove('ativo')); it[ativo].classList.add('ativo'); it[ativo].scrollIntoView({ block: 'nearest' }); }
+      function mover(d) { ativo = (ativo + d + it.length) % it.length; painel.querySelectorAll('.ativo').forEach(x => x.classList.remove('ativo')); it[ativo].classList.add('ativo'); rolarLista(painel.querySelector('.sel-lista'), it[ativo]); }
     }
     btn.addEventListener('click', abrir);
     btn.addEventListener('keydown', e => {

@@ -36,8 +36,13 @@ Front estático (HTML/CSS/JS, sem bundler) na Vercel + funções em `api/` (Node
 7. Deploy na Vercel (importar o repositório do GitHub). Para testar local use `vercel dev` (as rotas `/api` não rodam abrindo o HTML direto; `vercel.json` já aponta `outputDirectory` para `public`).
 
 ## Rotas (`api/`)
+<<<<<<< HEAD
 `POST /api/cadastro` (com ou sem token: pessoa nova ou cadastro recusado sendo corrigido) · `POST /api/entrar` e `POST /api/recuperar` (públicas, sem token) · `GET|POST /api/vincular` (trocar senha) · `GET /api/ti/resumo|usuarios|ficha|auditoria|sessao` · `POST /api/ti/acao|permissoes|usuarios|convites|exportar|excluir|limpeza`.
 Todas recebem `Authorization: Bearer <idToken>` e respondem `{ ok, dados }`. Rotas `/api/ti/*` exigem claim `perfil=ti` e conferem o Firestore. `excluir` apaga a conta de vez (Auth + `usuarios` + `fichas`, ajusta contadores e deixa só nome/situação em `auditoria`); não vale para a própria conta nem para perfil TI. Acrescentei `sessao` e `exportar` à tabela do projeto (o painel precisa delas).
+=======
+`POST /api/cadastro` (com ou sem token: pessoa nova ou cadastro recusado sendo corrigido) · `POST /api/entrar` e `POST /api/recuperar` (públicas, sem token) · `GET|POST /api/vincular` (trocar senha) · `GET /api/ti/resumo|usuarios|ficha|auditoria|sessao` · `POST /api/ti/acao|permissoes|usuarios|convites|editar|exportar|excluir|limpeza`.
+Todas recebem `Authorization: Bearer <idToken>` e respondem `{ ok, dados }`. Rotas `/api/ti/*` exigem claim `perfil=ti` e conferem o Firestore. `excluir` apaga a conta de vez (Auth + `usuarios` + `fichas`, ajusta contadores e deixa só nome/situação em `auditoria`); não vale para a própria conta nem para perfil TI. `editar` (corpo `{ id, ficha }`) altera a ficha, mantém `usuarios` e o e-mail/nome no Firebase Auth coerentes e grava em `auditoria` só os NOMES dos campos alterados. A ficha aberta mostra as 5 ações mais recentes do histórico. Acrescentei `sessao` e `exportar` à tabela do projeto (o painel precisa delas).
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 Manutenção: `POST /api/ti/limpeza` apaga contas anônimas antigas (sobras do sistema anterior) sem cadastro e inativas há 30+ dias, além de registros vencidos de limite de tentativas (repita com o `proximo` retornado até acabar). `npm run semear:recalcular` refaz os contadores se saírem do lugar.
 
 ## Ferramentas por claim
@@ -62,4 +67,4 @@ As ferramentas atuais rodam só no navegador, então hoje a claim `ferramentas` 
 - `limpeza` nunca apaga contas com senha.
 
 ## Telas
-index, login, cadastro, admin (Painel da TI), filtro, indicador, pdf_excel, altas-pendentes, acessos, suporte, configuracoes, conta (trocar senha).
+index, login, cadastro, admin (Painel TI), filtro, indicador, pdf_excel, altas-pendentes, acessos, suporte, configuracoes, conta (trocar senha).

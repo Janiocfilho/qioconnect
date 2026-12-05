@@ -211,7 +211,7 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 <div class="item-esquerda"><span class="ic ic-ace"><i class="fa-solid fa-arrow-up-right-from-square"></i></span><span>Sistemas &amp; Acessos</span></div><span class="selo-novo">Novo</span>
 </div>
 <div class="item-menu" data-tela="admin" data-admin hidden>
-<div class="item-esquerda"><span class="ic ic-adm"><i class="fa-solid fa-user-shield"></i></span><span>Painel da TI</span></div>
+<div class="item-esquerda"><span class="ic ic-adm"><i class="fa-solid fa-user-shield"></i></span><span>Painel TI</span></div>
 </div>
 </div></div>
 </div>
@@ -265,7 +265,7 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 </button>
 <button type="button" class="tile" data-ir="admin" data-admin hidden>
 <span class="ic grande ic-adm"><i class="fa-solid fa-user-shield"></i></span>
-<span><b>Painel da TI</b><span class="desc">Cadastros e permissões de acesso às ferramentas.</span></span>
+<span><b>Painel TI</b><span class="desc">Cadastros e permissões de acesso às ferramentas.</span></span>
 </button>
 </div>
 </div></div></div>
@@ -276,7 +276,11 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 <div class="tela" id="acessos"><iframe data-src="/acessos" id="iframe-sistemas-acessos" title="Sistemas e Acessos"></iframe></div>
 <div class="tela" id="configuracoes"><iframe data-src="/configuracoes" id="iframe-config" title="Configurações"></iframe></div>
 <div class="tela" id="suporte"><iframe data-src="/suporte" id="iframe-suporte" title="Suporte"></iframe></div>
+<<<<<<< HEAD
 <div class="tela" id="admin"><iframe data-src="/admin" id="iframe-admin" title="Painel da TI"></iframe></div>
+=======
+<div class="tela" id="admin"><iframe data-src="/admin" id="iframe-admin" title="Painel TI"></iframe></div>
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 </div>
 </main>
 </div>
@@ -326,7 +330,7 @@ const hora=new Date().getHours(), periodo=hora<12?"Bom dia":hora<18?"Boa tarde":
 $("#homeData").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
 const saudar=nome=>{$("#homeSaudacao").textContent=nome?periodo+", "+nome.split(" ")[0]+".":periodo+".";};
 saudar("");
-/* perfil "ti" mostra o Painel da TI; as demais ferramentas aparecem só se estiverem nas claims (conveniência de menu: a checagem real é no servidor). */
+/* perfil "ti" mostra o Painel TI; as demais ferramentas aparecem só se estiverem nas claims (conveniência de menu: a checagem real é no servidor). */
 const FERR_TELA={filtro:"filtro",indicador:"indicador",pdf:"pdf_excel","altas-pendentes":"altas-pendentes",acessos:"acessos"};
 const splash=$("#splash"), revelar=()=>document.documentElement.classList.remove("verificando");
 let nomeAtual="", chaveAtual="";

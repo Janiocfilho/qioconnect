@@ -1,4 +1,4 @@
-/* ti.js — Painel da TI: guarda de acesso, abas, novo acesso, convites e permissões por ferramenta.
+/* ti.js — Painel TI: guarda de acesso, abas, novo acesso, convites e permissões por ferramenta.
    Fala com as rotas /api/ti/* (Vercel). IMPORTANTE: esconder o painel aqui NÃO é segurança; quem autoriza é o servidor
    (token com claim perfil=ti e conferência no Firestore em toda rota). Visual: padrão iOS do site (grupos, linhas, interruptores, folhas e alertas). */
 window.TI = (function () {
@@ -31,6 +31,10 @@ window.TI = (function () {
     criarUsuario: d => Api.post('ti/usuarios', d),
     criarConvite: d => Api.post('ti/convites', d),
     excluir: (id, motivo) => Api.post('ti/excluir', { id, motivo }),
+<<<<<<< HEAD
+=======
+    editarFicha: (id, ficha) => Api.post('ti/editar', { id, ficha }),
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
     auditoria: cursor => Api.get('ti/auditoria', { cursor })
   };
 
@@ -86,6 +90,10 @@ window.TI = (function () {
 .ti-txt-btn.forte{justify-self:end;font-weight:600}.ti-txt-btn:first-child{justify-self:start}
 .ti-txt-btn:disabled{opacity:.4}.ti-txt-btn:active{opacity:.6}
 .ti-sh-corpo{overflow:auto;padding:18px 16px 22px;display:flex;flex-direction:column}
+<<<<<<< HEAD
+=======
+.ti-sh-corpo>*{flex-shrink:0}
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 .ti-sh-corpo .grupo-t{margin-top:18px}.ti-sh-corpo .grupo-t:first-child{margin-top:0}
 .ti-sh-corpo .grupo{overflow:hidden;border-radius:14px}
 .ti-sh-corpo .linha .linha-valor select{width:100%;padding:11px 0;font:inherit;font-size:.92rem;text-align:right;text-align-last:right;color:var(--texto-opaco);background:transparent;border:0;outline:0;-webkit-appearance:none;appearance:none;cursor:pointer}
@@ -152,7 +160,11 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
         <div class="grupo"><div class="ti-cab"><span class="ti-av g">${esc(iniciais(u.nome))}</span><div class="ti-tx"><span class="ti-nm">${esc(u.nome)}</span><span class="ti-sub">${esc(rotuloU(u))}</span></div></div></div>
         <h3 class="grupo-t ti-gt">Perfil</h3>
         <div class="grupo"><div class="ti-seg-l"><div class="segmento ti-seg" id="tiPerfil" role="group" aria-label="Perfil">${Object.entries(PERFIS).map(([k, v]) => `<button type="button" data-v="${k}" class="${k === u.perfil ? 'ativo' : ''}">${v}</button>`).join('')}</div></div></div>
+<<<<<<< HEAD
         <p class="grupo-r">O perfil TI libera o painel da TI e todas as ferramentas.</p>
+=======
+        <p class="grupo-r">O perfil TI libera o Painel TI e todas as ferramentas.</p>
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
         <h3 class="grupo-t ti-gt">Ferramentas</h3>
         <div class="grupo" id="tiFerr">${ferr.map(f => linhaFerr(f, u.ferramentas.includes(f.id))).join('')}</div>
         <h3 class="grupo-t ti-gt">Motivo da alteração</h3>
@@ -164,7 +176,11 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
       $('#tiPerfil').addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
         const novo = b.dataset.v; if (novo === $('#tiPerfil .ativo').dataset.v) return;
+<<<<<<< HEAD
         if (novo === 'ti' && !(await confirmar({ titulo: 'Dar perfil TI?', texto: 'O perfil TI libera o painel da TI e todas as ferramentas.', ok: 'Dar perfil TI' }))) return;
+=======
+        if (novo === 'ti' && !(await confirmar({ titulo: 'Dar perfil TI?', texto: 'O perfil TI libera o Painel TI e todas as ferramentas.', ok: 'Dar perfil TI' }))) return;
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
         $('#tiPerfil').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b));
         document.querySelectorAll('#tiFerr input').forEach(c => { c.checked = PRESET[novo].includes(c.value); });
       });
@@ -210,6 +226,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
     f.addEventListener('submit', async e => {
       e.preventDefault(); enviar.disabled = true; ret.innerHTML = '';
       const r = await aoEnviar(f);
+      if (r.ok && r.fechar) { sair(); if (r.depois) r.depois(); return; }
       if (!r.ok) { enviar.disabled = false; const c = r.dados.campos ? ' ' + Object.values(r.dados.campos).map(esc).join(' ') : ''; ret.innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro || 'Não foi possível concluir.') + c); return; }
       enviar.style.visibility = 'hidden'; fechar.textContent = 'Concluir'; ret.innerHTML = r.html;
       const cp = ret.querySelector('[data-copiar]'); if (cp) cp.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copiar).then(() => Tela.aviso('Copiado'), () => Tela.aviso('Não foi possível copiar')); });
@@ -253,6 +270,56 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
         const r = await API.criarConvite({ perfilInicial: 'usuario', ferramentasIniciais: [...f.querySelectorAll('[name=ferr]:checked')].map(c => c.value), expiraEm: Date.now() + (+f.dias.value) * 864e5 - 60e3 });
         return r.ok ? { ok: true, html: aviso('ok', 'fa-ticket', `Convite: ${copiavel(r.dados.codigo)}<br><small>Vale até ${new Date(r.dados.expiraEm).toLocaleDateString('pt-BR')}.</small>`) } : r;
       }, 'Gerar');
+<<<<<<< HEAD
+=======
+  }
+
+  /* ---- TI edita as informações da ficha (folha com todos os campos) ---- */
+  const ESTADOS_CIVIS = ['Solteiro(a)', 'Casado(a)', 'União estável', 'Separado(a)', 'Divorciado(a)', 'Viúvo(a)'];
+  const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+  const GRAUS = ['Fundamental incompleto', 'Fundamental completo', 'Médio incompleto', 'Médio completo', 'Técnico', 'Superior incompleto', 'Superior completo', 'Pós-graduação', 'Mestrado', 'Doutorado'];
+  const maskCpf = v => String(v || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  const maskTel = v => String(v || '').replace(/^(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3').replace(/^(\d\d)(\d{4})(\d{4})$/, '($1) $2-$3');
+  const maskCep = v => String(v || '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
+  /* [campo, rótulo, tipo, opções]: tipo = texto | data | num | email | lista */
+  const GRUPOS_FICHA = [
+    ['Dados pessoais', [['nome', 'Nome', 'texto'], ['dataNascimento', 'Nascimento', 'data'], ['estadoCivil', 'Estado civil', 'lista', ESTADOS_CIVIS], ['naturalidade', 'Naturalidade', 'texto'], ['ufNaturalidade', 'UF', 'lista', UFS], ['nacionalidade', 'Nacionalidade', 'texto'], ['nomeMae', 'Nome da mãe', 'texto'], ['nomePai', 'Nome do pai', 'texto'], ['numDependentes', 'Dependentes', 'num']]],
+    ['Documentos e contato', [['cpf', 'CPF', 'num'], ['rg', 'RG', 'texto'], ['matricula', 'Matrícula', 'texto'], ['email', 'E-mail', 'email'], ['telefone', 'Telefone', 'num']]],
+    ['Endereço', [['endereco', 'Endereço', 'texto'], ['complemento', 'Complemento', 'texto'], ['bairro', 'Bairro', 'texto'], ['cidade', 'Cidade', 'texto'], ['cep', 'CEP', 'num']]],
+    ['Formação', [['grauInstrucao', 'Instrução', 'lista', GRAUS], ['curso', 'Curso', 'texto'], ['instituicao', 'Instituição', 'texto'], ['anoIngressoCurso', 'Ano de ingresso', 'num'], ['anoConclusaoCurso', 'Ano de conclusão', 'num']]],
+    ['Vínculo e função', [['unidade', 'Unidade', 'lista'], ['vinculo', 'Vínculo', 'lista', VINCULOS], ['dataInicio', 'Início', 'data'], ['cargo', 'Cargo', 'texto'], ['profissao', 'Profissão', 'texto'], ['cbo', 'CBO', 'num'], ['especialidade', 'Especialidade', 'texto'], ['cargaHoraria', 'Carga horária (h/sem)', 'num'], ['conselho', 'Conselho', 'texto']]]
+  ];
+  const OBRIGATORIOS = ['nome', 'cpf', 'email', 'unidade', 'vinculo'];
+  const ROTULO_CAMPO = {}; GRUPOS_FICHA.forEach(g => g[1].forEach(c => { ROTULO_CAMPO[c[0]] = c[1]; }));
+
+  /* ficha = dados atuais ({} se o acesso não tem ficha); unidades = [[id, nome], ...]; aoSalvar(dados) recebe { ficha, usuario, alterados } */
+  function editarFicha({ ficha, usuario, unidades, aoSalvar }) {
+    const f0 = Object.assign({}, ficha || {}), mask = { cpf: maskCpf, telefone: maskTel, cep: maskCep };
+    f0.nome = f0.nome || (usuario && usuario.nome) || ''; f0.unidade = f0.unidade || (usuario && usuario.unidade) || ''; f0.vinculo = f0.vinculo || (usuario && usuario.vinculo) || '';
+    f0.matricula = f0.matriculaDerivadaDoCpf ? '' : (f0.matricula || '');
+    const opcoes = (lista, atual, req) => `<option value="">${req ? 'Selecione' : '—'}</option>` + lista.map(o => { const [v, n] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(n)}</option>`; }).join('');
+    const entrada = ([k, , tipo, lista]) => {
+      const v = (mask[k] || (x => x))(f0[k] == null ? '' : f0[k]), req = OBRIGATORIOS.includes(k), r = req ? ' required' : '';
+      if (tipo === 'lista') {
+        let ops = k === 'unidade' ? unidades.slice() : lista.slice();
+        if (v && !ops.some(o => (Array.isArray(o) ? o[0] : o) === v)) ops.push([v, v]);
+        return `<select id="tiN_${k}" name="${k}"${r}>${opcoes(ops, v, req)}</select>`;
+      }
+      if (tipo === 'data') return `<input id="tiN_${k}" name="${k}" type="date" value="${esc(v)}">`;
+      if (tipo === 'email') return `<input id="tiN_${k}" name="${k}" type="email" value="${esc(v)}" maxlength="254"${r} autocomplete="off">`;
+      if (k === 'matricula') return `<input id="tiN_${k}" name="${k}" value="${esc(v)}" maxlength="20" placeholder="Vazio = início do CPF" autocomplete="off">`;
+      return `<input id="tiN_${k}" name="${k}" value="${esc(v)}" maxlength="160"${tipo === 'num' ? ' inputmode="numeric"' : ''}${r} autocomplete="off">`;
+    };
+    const corpo = GRUPOS_FICHA.map(([titulo, cs]) => `<h3 class="grupo-t">${titulo}</h3><div class="grupo">${cs.map(c => campo(c[0], c[1], entrada(c))).join('')}</div>`).join('')
+      + '<p class="grupo-r">A senha de acesso não muda. Alterar o CPF ou o e-mail muda também o que a pessoa usa para entrar e recuperar a senha.</p>';
+    modal('Editar ficha', corpo, async f => {
+      const dados = {}; GRUPOS_FICHA.forEach(g => g[1].forEach(([k]) => { dados[k] = f.elements[k].value.trim(); }));
+      const r = await API.editarFicha(usuario.id, dados);
+      if (!r.ok) { if (r.dados.campos) r.dados.campos = Object.fromEntries(Object.entries(r.dados.campos).map(([k, m]) => [k, (ROTULO_CAMPO[k] || k) + ': ' + m])); return r; }
+      Tela.aviso(r.dados.alterados.length ? 'Ficha atualizada' : 'Nenhuma alteração');
+      return { ok: true, fechar: true, depois: () => { if (r.dados.alterados.length) aoSalvar(r.dados); } };
+    }, 'Salvar');
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
   }
 
   async function iniciar(opcoes) {
@@ -271,5 +338,9 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
     abas.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; }); if (per && !painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); } });
     return true;
   }
+<<<<<<< HEAD
   return { iniciar, API, confirmar, uid: () => MEU_UID };
+=======
+  return { iniciar, API, confirmar, editarFicha, uid: () => MEU_UID };
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 })();

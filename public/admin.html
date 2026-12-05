@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Painel da TI</title>
+<title>Painel TI</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,29 @@
 <link rel="stylesheet" href="tema.css">
 <script src="tema.js"></script>
 <script src="lib.js"></script>
+<<<<<<< HEAD
 <style>.ficha-grade .nd{font-weight:400;color:var(--texto-mudo)}</style>
+=======
+<style>.ficha-grade .nd{font-weight:400;color:var(--texto-mudo)}
+/* celular: lista em duas linhas por pessoa, abas que rolam de lado, botões do topo em grade */
+@media(max-width:640px){
+  .pagina{padding-left:14px;padding-right:14px}
+  .cartao[style*="--cols"]{--cols:40px minmax(0,1fr) auto 24px!important;padding:12px 10px}
+  .cartao[style*="--cols"] .cols,.item-topo .data{display:none}
+  .item-info b{white-space:normal;overflow-wrap:anywhere}
+  .item-info small{white-space:normal}
+  .controles{gap:10px}
+  #abas{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #abas::-webkit-scrollbar{display:none}
+  #abas button{flex:0 0 auto;white-space:nowrap}
+  .ficha-grade{grid-template-columns:minmax(0,1fr)}
+  .acoes-ficha{flex-wrap:wrap}
+  .acoes-ficha .btn{flex:1 1 calc(50% - 8px);justify-content:center}
+  .pilulas{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .pilulas .btn{justify-content:center;padding-left:10px;padding-right:10px}
+  .pilulas #btnExportar{grid-column:1/-1}
+}</style>
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="firebase.js"></script>
@@ -27,7 +49,7 @@
   <header class="topo">
     <div class="entra">
       <div class="data-hoje" id="dataHoje"></div>
-      <h1 class="titulo">Painel<span>da TI</span></h1>
+      <h1 class="titulo">Painel<span>TI</span></h1>
       <p class="unidade-sub" id="unidadeSub"></p>
     </div>
     <div class="pilulas">
@@ -77,10 +99,11 @@ document.addEventListener('DOMContentLoaded', function () {
     exportar: ids => Api.post('ti/exportar', { ids })
   };
   let proximo = null;
+  const HIST_MAX = 5;   /* só as 5 ações mais recentes aparecem na ficha (o servidor também limita) */
 
   /* ---- contadores e aviso de novo cadastro ---- */
-  async function atualizarResumo(avisar) {
-    const r = await Admin.resumo(); if (!r.ok) return;
+  async function atualizarResumo(avisar, antecipada) {
+    const r = await (antecipada || Admin.resumo()); if (!r.ok) return;
     const d = r.dados;
     ['pendente', 'ativo', 'recusado', 'desativado'].forEach(s => { const n = d[s === 'pendente' ? 'pendentes' : s + 's']; $('#n-' + s).textContent = n ? ' ' + n : ''; });
     if (avisar && pendentesConhecidos !== null && d.pendentes > pendentesConhecidos) {
@@ -95,12 +118,13 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   /* ---- lista ---- */
+  const infoLinha = u => { const un = unidades[u.unidade] || ''; return `<b>${esc(u.nome)}</b><small>${esc([un, u.vinculo, u.origem === 'manual' ? 'criado pela TI' : ''].filter(Boolean).join(' · ') || (u.perfil === 'ti' ? 'TI' : ''))}</small>`; };
   function linha(u) {
-    const [cls, rot] = TAG[u.status] || ['neutra', u.status], un = unidades[u.unidade] || '';
+    const [cls, rot] = TAG[u.status] || ['neutra', u.status];
     return `<div class="item entra" data-id="${u.id}">
       <button type="button" class="item-topo" aria-expanded="false">
         <span class="avatar" aria-hidden="true">${esc(iniciais(u.nome))}</span>
-        <span class="item-info"><b>${esc(u.nome)}</b><small>${esc([un, u.vinculo, u.origem === 'manual' ? 'criado pela TI' : ''].filter(Boolean).join(' · ') || (u.perfil === 'ti' ? 'TI' : ''))}</small></span>
+        <span class="item-info">${infoLinha(u)}</span>
         <span class="c data" style="text-align:center">${dataHora(u.criadoEm)}</span>
         <span style="text-align:center"><span class="tag ${cls}">${rot}</span></span>
         <i class="fa-solid fa-chevron-down seta" aria-hidden="true"></i>
@@ -108,9 +132,9 @@ document.addEventListener('DOMContentLoaded', function () {
       <div class="item-corpo"><div class="item-interno"><div class="item-conteudo" data-corpo><p class="vazio">Carregando ficha…</p></div></div></div>
     </div>`;
   }
-  async function carregar(mais) {
+  async function carregar(mais, antecipada) {
     const q = busca.value.trim();
-    const r = await Admin.listar(status, q, mais ? proximo : '');
+    const r = await (antecipada || Admin.listar(status, q, mais ? proximo : ''));
     if (!r.ok) { if (!mais) lista.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar a lista.')}</p>`; else Tela.aviso(r.dados.erro || 'Falha ao carregar'); return; }
     const novos = r.dados.itens; proximo = r.dados.proximo || null;
     itens = mais ? itens.concat(novos) : novos;
@@ -128,7 +152,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const rodape = `${u.status === 'recusado' && u.motivo ? `<div class="alerta erro" style="margin-top:14px"><i class="fa-solid fa-ban"></i><span>Motivo da recusa: ${e(u.motivo)}</span></div>` : ''}
       <div class="acoes-ficha" data-acoes>${acoes(u)}</div>
       <div data-retorno></div>
-      <ul class="historico">${hist.map(h => `<li>${dataHora(h.quando)} · ${e(ROTULO_ACAO[h.acao] || h.acao)}${h.ator ? ' por ' + e(h.ator) : ''}</li>`).join('')}</ul>`;
+      <ul class="historico">${hist.slice(0, HIST_MAX).map(h => `<li>${dataHora(h.quando)} · ${e(ROTULO_ACAO[h.acao] || h.acao)}${h.ator ? ' por ' + e(h.ator) : ''}</li>`).join('')}</ul>`;
     if (!f) return '<p class="vazio">Este acesso não tem ficha cadastral (foi criado pela TI ou por script).</p>' + rodape;
     const mat = f.matricula ? e(f.matricula) + (f.matriculaDerivadaDoCpf ? ' <small>(5 primeiros dígitos do CPF)</small>' : '') : '';
     return `<h3 class="ficha-secao">Dados pessoais</h3>${dl([['Nome completo', e(f.nome)], ['Nascimento', dataBr(f.dataNascimento)], ['Estado civil', e(f.estadoCivil)], ['Naturalidade', e(f.naturalidade) + (f.ufNaturalidade ? ' / ' + e(f.ufNaturalidade) : '')], ['Nacionalidade', e(f.nacionalidade)], ['Nome da mãe', e(f.nomeMae), 1], ['Nome do pai', e(f.nomePai), 1], ['Dependentes', e(f.numDependentes)]])}
@@ -138,7 +162,11 @@ document.addEventListener('DOMContentLoaded', function () {
       <h3 class="ficha-secao">Vínculo e função</h3>${dl([['Unidade', e(unidades[f.unidade] || f.unidade)], ['Vínculo', e(f.vinculo)], ['Início', dataBr(f.dataInicio)], ['Cargo', e(f.cargo)], ['Profissão', e(f.profissao)], ['CBO', e(f.cbo)], ['Especialidade', e(f.especialidade)], ['Carga horária', f.cargaHoraria ? e(f.cargaHoraria) + ' h/sem' : ''], ['Conselho', e(f.conselho)]])}
       ${rodape}`;
   }
+<<<<<<< HEAD
   const ROTULO_ACAO = { cadastro_enviado: 'Cadastro enviado', aprovou: 'Acesso liberado', recusou: 'Cadastro recusado', desativou: 'Acesso desativado', reativou: 'Acesso reativado', alterou_permissoes: 'Permissões alteradas', criou_usuario: 'Acesso criado pela TI', criou_convite: 'Convite criado', transferiu_acesso: 'Acesso transferido', excluiu: 'Conta excluída', visualizou_ficha: 'Ficha consultada', exportou_ficha: 'Ficha exportada' };
+=======
+  const ROTULO_ACAO = { cadastro_enviado: 'Cadastro enviado', aprovou: 'Acesso liberado', recusou: 'Cadastro recusado', desativou: 'Acesso desativado', reativou: 'Acesso reativado', alterou_permissoes: 'Permissões alteradas', criou_usuario: 'Acesso criado pela TI', criou_convite: 'Convite criado', transferiu_acesso: 'Acesso transferido', excluiu: 'Conta excluída', visualizou_ficha: 'Ficha consultada', exportou_ficha: 'Ficha exportada', editou_ficha: 'Ficha editada' };
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
   const btn = (acao, icone, rotulo, principal, perigo) => `<button type="button" class="btn${principal ? ' principal' : ''}${perigo ? ' perigo' : ''}" data-acao="${acao}"><i class="fa-solid ${icone}"></i> ${rotulo}</button>`;
   function acoes(u) {
     const a = [];
@@ -146,17 +174,19 @@ document.addEventListener('DOMContentLoaded', function () {
     if (u.status === 'pendente') a.push(btn('recusar', 'fa-ban', 'Recusar'));
     if (u.status === 'ativo') a.push(btn('desativar', 'fa-user-slash', 'Desativar'));
     if (u.status === 'desativado') a.push(btn('reativar', 'fa-user-check', 'Reativar', true));
+    a.push(btn('editar', 'fa-pen', 'Editar ficha'));
     a.push(btn('exportar', 'fa-file-excel', 'Exportar ficha'));
     if (u.id !== TI.uid()) a.push(btn('excluir', 'fa-trash', 'Excluir conta', false, true));
     return a.join('');
   }
 
+  const detalhes = new Map();   /* id -> { usuario, ficha, historico } da ficha já aberta (usado pela edição) */
   Tela.acordeao(lista, async (item, abrindo) => {
     if (!abrindo || item.dataset.carregado) return;
     const corpo = item.querySelector('[data-corpo]'), id = item.dataset.id;
     const r = await Admin.ficha(id);
     if (!r.ok) { corpo.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Erro ao carregar a ficha.')}</p>`; return; }
-    item.dataset.carregado = '1';
+    item.dataset.carregado = '1'; detalhes.set(id, r.dados);
     corpo.innerHTML = htmlFicha(r.dados.ficha, r.dados.usuario, r.dados.historico);
   });
 
@@ -167,6 +197,10 @@ document.addEventListener('DOMContentLoaded', function () {
     ret.innerHTML = '';
 
     if (acao === 'exportar') return exportar([id], 'ficha-' + id);
+    if (acao === 'editar') {
+      const d = detalhes.get(id); if (!d) return;
+      return TI.editarFicha({ ficha: d.ficha, usuario: d.usuario, unidades: Object.entries(unidades), aoSalvar: novo => aplicarEdicao(item, id, novo) });
+    }
     if (acao === 'recusar') {
       ret.innerHTML = `<form class="recusa-form" style="margin-top:12px"><input type="text" maxlength="300" placeholder="Motivo da recusa (aparece para o usuário)" aria-label="Motivo da recusa" required><button class="btn principal" type="submit">Confirmar recusa</button></form>`;
       const f = ret.querySelector('form'); f.querySelector('input').focus();
@@ -184,6 +218,17 @@ document.addEventListener('DOMContentLoaded', function () {
     if (acao === 'desativar' && !(await TI.confirmar({ titulo: 'Desativar acesso?', texto: 'O acesso de ' + nome + ' será desativado e a sessão atual encerrada.', ok: 'Desativar', perigo: true }))) return;
     await executar(id, acao, {}, b, ret);
   });
+
+  /* depois de salvar: atualiza a ficha aberta, a linha da lista e o histórico sem buscar de novo (buscar registraria outra consulta) */
+  function aplicarEdicao(item, id, novo) {
+    const d = detalhes.get(id) || {};
+    d.ficha = novo.ficha; d.usuario = novo.usuario; d.historico = [{ quando: Date.now(), acao: 'editou_ficha', ator: '', motivo: '' }].concat(d.historico || []).slice(0, HIST_MAX);
+    detalhes.set(id, d);
+    item.querySelector('[data-corpo]').innerHTML = htmlFicha(d.ficha, d.usuario, d.historico);
+    const u = itens.find(x => x.id === id); if (u) Object.assign(u, novo.usuario);
+    item.querySelector('.item-info').innerHTML = infoLinha(novo.usuario);
+    item.querySelector('.avatar').textContent = iniciais(novo.usuario.nome);
+  }
 
   async function executar(id, acao, corpo, botao, ret) {
     botao.disabled = true;
@@ -226,14 +271,25 @@ document.addEventListener('DOMContentLoaded', function () {
 
   Tela.topo();
   (async function iniciar() {
+<<<<<<< HEAD
     if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é carregado */
+=======
+    /* a checagem de sessão e as duas primeiras chamadas saem juntas (uma ida ao servidor a menos). Quem autoriza é o servidor:
+       sem perfil TI as chamadas voltam 403 e nada é mostrado. */
+    const antecipadas = { resumo: Admin.resumo(), lista: Admin.listar(status, '', '') };
+    if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é exibido */
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
     /* nada espera as unidades (baixam o SDK do Firestore): lista e contadores saem na hora, os nomes das unidades entram depois */
     Admin.unidades().then(u => {
       if (!u.ok) return;
       u.dados.forEach(x => unidades[x.id] = x.nome);
       if (itens.length && !lista.querySelector('.item.aberto')) lista.innerHTML = itens.map(linha).join('');
     });
+<<<<<<< HEAD
     await Promise.all([atualizarResumo(false), carregar()]);
+=======
+    await Promise.all([atualizarResumo(false, antecipadas.resumo), carregar(false, antecipadas.lista)]);
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
     setInterval(() => { if (!document.hidden) atualizarResumo(true); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarResumo(true); });
   })();

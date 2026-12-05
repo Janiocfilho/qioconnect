@@ -31,3 +31,13 @@ test('regra da senha', () => {
   assert.ok(V.regraSenha('abc12345678901', '12345678901'));   /* contém o CPF */
   assert.strictEqual(V.regraSenha('SenhaForte2026'), '');
 });
+
+test('validarFicha em modo edição: só o núcleo é obrigatório e a matrícula vazia vira a do CPF', () => {
+  const { validarFicha } = require('../api/_lib/validar');
+  const base = { nome: 'Maria da Silva', cpf: '529.982.247-25', email: 'm@x.com', unidade: 'hgrs', vinculo: 'CLT' };
+  const ok = validarFicha(base, { edicao: true });
+  assert.deepStrictEqual(ok.erros, {}); assert.strictEqual(ok.ficha.matricula, '52998'); assert.strictEqual(ok.ficha.matriculaDerivadaDoCpf, true);
+  assert.ok(validarFicha(Object.assign({}, base, { email: '' }), { edicao: true }).erros.email);
+  assert.ok(validarFicha(Object.assign({}, base, { telefone: '123' }), { edicao: true }).erros.telefone);
+  assert.ok(validarFicha(base).erros.dataNascimento, 'sem edição continua exigindo tudo');
+});

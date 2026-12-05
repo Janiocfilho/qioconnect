@@ -7,7 +7,7 @@
     "semear": "node scripts/semear-dados.js",
     "semear:recalcular": "node scripts/semear-dados.js --recalcular",
     "primeiro-ti": "node scripts/criar-primeiro-ti.js",
-    "test": "node --test tests/validar.test.js tests/rotas.test.js"
+    "test": "node --test tests/validar.test.js tests/rotas.test.js tests/editar.test.js"
   },
   "dependencies": { "firebase-admin": "^13.0.0" }
 }

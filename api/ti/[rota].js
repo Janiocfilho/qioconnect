@@ -6,6 +6,10 @@ const ROTAS = {
   acao: require('../_ti/acao.js'),
   auditoria: require('../_ti/auditoria.js'),
   convites: require('../_ti/convites.js'),
+<<<<<<< HEAD
+=======
+  editar: require('../_ti/editar.js'),
+>>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
   excluir: require('../_ti/excluir.js'),
   exportar: require('../_ti/exportar.js'),
   ficha: require('../_ti/ficha.js'),

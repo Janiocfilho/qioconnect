@@ -35,7 +35,11 @@ const gerarCodigo = () => Array.from({ length: 12 }, () => ALFABETO[crypto.rando
 const formatarCodigo = c => c.match(/.{4}/g).join('-');
 
 /* ---- ficha cadastral: devolve { ficha, erros } (erros = { campo: mensagem }) ---- */
-function validarFicha(corpo) {
+/* opcoes.edicao (TI editando uma ficha): só nome, CPF, e-mail, unidade e vínculo continuam obrigatórios; matrícula vazia
+   vira os 5 primeiros dígitos do CPF; a declaração (aceite) não é exigida. */
+const NUCLEO_EDICAO = ['nome', 'cpf', 'email', 'unidade', 'vinculo'];
+function validarFicha(corpo, opcoes) {
+  const edicao = !!(opcoes && opcoes.edicao);
   const erros = {}, f = {}, ANO = new Date().getFullYear(), hoje = Date.now();
   corpo = corpo && typeof corpo === 'object' ? corpo : {};
   const ler = id => {
@@ -48,7 +52,7 @@ function validarFicha(corpo) {
     let v = ler(id);
     if (erros[id]) return;
     if (digitos) v = dig(v);
-    if (!v) { if (obrig) erros[id] = 'Campo obrigatório.'; f[id] = ''; return; }
+    if (!v) { if (obrig && (!edicao || NUCLEO_EDICAO.includes(id))) erros[id] = 'Campo obrigatório.'; f[id] = ''; return; }
     if (v.length > max) { erros[id] = 'Texto muito longo.'; return; }
     const m = valida ? valida(v) : '';
     if (m) erros[id] = m; else f[id] = v;
@@ -91,14 +95,14 @@ function validarFicha(corpo) {
   campo('conselho', { max: 60 });
 
   /* matrícula: informada ou derivada dos 5 primeiros dígitos do CPF */
-  if (corpo.semMatricula === true) { if (f.cpf) { f.matricula = f.cpf.slice(0, 5); f.matriculaDerivadaDoCpf = true; } }
+  if (corpo.semMatricula === true || (edicao && !ler('matricula'))) { if (f.cpf) { f.matricula = f.cpf.slice(0, 5); f.matriculaDerivadaDoCpf = true; } }
   else {
     const m = ler('matricula');
     if (!m) erros.matricula = 'Informe a matrícula ou marque que não possui.';
     else if (!/^[A-Za-z0-9./-]{1,20}$/.test(m)) erros.matricula = 'Matrícula inválida.';
     else { f.matricula = m; f.matriculaDerivadaDoCpf = false; }
   }
-  if (corpo.aceite !== true) erros.aceite = 'É necessário confirmar a declaração.';
+  if (!edicao && corpo.aceite !== true) erros.aceite = 'É necessário confirmar a declaração.';
   return { ficha: f, erros };
 }
 
