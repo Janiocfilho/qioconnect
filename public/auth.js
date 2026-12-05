@@ -143,6 +143,13 @@ window.Auth = (function () {
   A.aplicarMascara = (input, nome) => input.addEventListener('input', () => { input.value = A.mascaras[nome](input.value); });
 
   /* erro por campo: aria-invalid + mensagem ligada ao campo (leitores de tela leem) */
+  /* regra da senha de acesso (a mesma do servidor): 8+ caracteres, com maiúscula, minúscula e número. '' = válida */
+  A.regraSenha = (s, cpf) => (!s || s.length < 8 ? 'A senha deve ter pelo menos 8 caracteres.'
+    : s.length > 128 ? 'Senha muito longa.'
+    : !/\p{Ll}/u.test(s) ? 'A senha deve ter pelo menos uma letra minúscula.'
+    : !/\p{Lu}/u.test(s) ? 'A senha deve ter pelo menos uma letra maiúscula.'
+    : !/\d/.test(s) ? 'A senha deve ter pelo menos um número.'
+    : cpf && s.replace(/\D/g, '').includes(cpf) ? 'Não use o CPF na senha.' : '');
   A.erroCampo = function (input, msg) {
     const m = document.getElementById(input.id + '-erro');
     if (m) m.textContent = msg || '';

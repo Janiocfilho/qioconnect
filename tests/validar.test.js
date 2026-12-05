@@ -25,10 +25,15 @@ test('convite', () => {
 });
 test('busca', () => { assert.strictEqual(V.normBusca('  João  PEDRO '), 'joao pedro'); assert.deepStrictEqual(V.palavras('Ana de Souza'), ['ana', 'de', 'souza']); });
 test('regra da senha', () => {
-  assert.ok(V.regraSenha('curta1'));
-  assert.ok(V.regraSenha('somenteletrasaqui'));
+  assert.ok(V.regraSenha('Ab1cde'));                 /* menos de 8 caracteres */
+  assert.ok(V.regraSenha('somenteletrasaqui'));      /* sem número nem maiúscula */
+  assert.ok(V.regraSenha('SOMENTEMAIUSCULA1'));      /* sem minúscula */
+  assert.ok(V.regraSenha('senhaminuscula1'));        /* sem maiúscula */
+  assert.ok(V.regraSenha('SenhaSemNumero'));         /* sem número */
   assert.ok(V.regraSenha('1234567890123'));
-  assert.ok(V.regraSenha('abc12345678901', '12345678901'));   /* contém o CPF */
+  assert.ok(V.regraSenha('Abc12345678901', '12345678901'));   /* contém o CPF */
+  assert.strictEqual(V.regraSenha('Abcdef12'), '');           /* exatamente 8 */
+  assert.strictEqual(V.regraSenha('Ação2026x'), '');          /* acentos valem como letra */
   assert.strictEqual(V.regraSenha('SenhaForte2026'), '');
 });
 

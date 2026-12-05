@@ -21,9 +21,11 @@ function dataISOValida(v) {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 }
 /* regra da senha de acesso (mesma do front); cpf = só dígitos, para impedir senha que contenha o CPF */
-const regraSenha = (s, cpf) => (typeof s !== 'string' || s.length < 10 ? 'A senha deve ter pelo menos 10 caracteres.'
+const regraSenha = (s, cpf) => (typeof s !== 'string' || s.length < 8 ? 'A senha deve ter pelo menos 8 caracteres.'
   : s.length > 128 ? 'Senha muito longa.'
-  : !/[A-Za-zÀ-ÿ]/.test(s) || !/\d/.test(s) ? 'A senha deve misturar letras e números.'
+  : !/\p{Ll}/u.test(s) ? 'A senha deve ter pelo menos uma letra minúscula.'
+  : !/\p{Lu}/u.test(s) ? 'A senha deve ter pelo menos uma letra maiúscula.'
+  : !/\d/.test(s) ? 'A senha deve ter pelo menos um número.'
   : cpf && s.replace(/\D/g, '').includes(cpf) ? 'Não use o CPF na senha.' : '');
 const nomeCompleto = v => v.split(' ').length >= 2 && /^[\p{L}][\p{L}' .-]*$/u.test(v);
 

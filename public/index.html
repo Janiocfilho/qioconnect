@@ -4,7 +4,7 @@
 <script>try{if(localStorage.getItem('cm_sessao')!=='1'){document.documentElement.style.display='none';location.replace('/login')}}catch(e){}</script>
 <meta charset="UTF-8">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>QIO Connect</title>
 <meta name="theme-color" content="#F2F2F7">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -144,6 +144,43 @@ input,textarea{-webkit-user-select:text;user-select:text;}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
 @media (max-width:860px){.barra-lateral{width:220px}.home{padding:24px 20px 40px}}
 
+/* ---- celular: menu em gaveta, barra superior com o seletor de unidade, lista de unidades como folha inferior ---- */
+.topo-mobile,.fundo-menu{display:none}
+@media (max-width:760px){
+html,body{height:100%}
+.container-app{flex-direction:column;height:100vh;height:100dvh}
+.topo-mobile{display:flex;flex-shrink:0;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 12px) 8px calc(env(safe-area-inset-left,0px) + 12px);position:relative;z-index:5}
+.topo-mobile button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:var(--texto-principal);background:var(--vidro);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-radius:14px;box-shadow:0 0 0 .5px rgba(0,0,0,.08);cursor:pointer;touch-action:manipulation}
+.topo-mobile .botao-menu{flex-shrink:0;width:44px;font-size:1.15rem}
+.topo-mobile .botao-unidade{min-width:0;flex:1;justify-content:flex-start;padding:0 12px;font-size:.84rem;font-weight:600;text-align:left}
+.topo-mobile .botao-unidade i{flex-shrink:0;color:var(--primaria)}
+.topo-mobile .botao-unidade i.seta{margin-left:auto;font-size:.75rem;color:var(--texto-mudo)}
+.topo-mobile .botao-unidade span{min-width:0;display:flex;flex-direction:column;line-height:1.2;overflow:hidden}
+.topo-mobile .botao-unidade b,.topo-mobile .botao-unidade small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.topo-mobile .botao-unidade small{font-size:.68rem;font-weight:500;color:var(--texto-suave)}
+.topo-mobile button *{pointer-events:none}
+.barra-lateral{position:fixed;top:0;bottom:0;left:0;width:min(320px,86vw);height:auto;margin:0;padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);border-radius:0 28px 28px 0;z-index:40;animation:none;transform:translateX(-105%);visibility:hidden;transition:transform .3s var(--transicao),visibility 0s .3s;overflow-y:auto}
+body.menu-aberto .barra-lateral{transform:none;visibility:visible;transition-delay:0s}
+.fundo-menu{display:block;position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.34);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+body.menu-aberto .fundo-menu{opacity:1;visibility:visible;transition-delay:0s}
+.item-menu,.grupo-cab{min-height:44px}
+.conteudo-principal{flex:1;min-height:0;height:auto;margin:0 calc(env(safe-area-inset-right,0px) + 8px) calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 8px);border-radius:22px;animation:none}
+.home{padding:18px 16px 32px}
+.home-titulo{font-size:1.9rem}
+.home-saudacao{margin-bottom:18px}
+.secao-titulo{margin:24px 0 8px 8px}
+.grade-ferramentas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{padding:14px;gap:10px;border-radius:18px}
+.tile .selo-novo{top:12px;right:12px}
+.modal-unidades{align-items:flex-end;padding-top:0}
+.modal-conteudo{width:100%;max-width:none;border-radius:24px 24px 0 0;transform:translateY(24px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.modal-lista{max-height:60vh;max-height:60dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.modal-busca input{font-size:16px}
+.modal-busca i.fechar-modal{padding:10px;margin:-8px;touch-action:manipulation}
+.opcao-unidade{padding:14px;font-size:.95rem}
+}
+@media (max-width:380px){.grade-ferramentas{grid-template-columns:minmax(0,1fr)}.home-titulo{font-size:1.65rem}}
+
 /* ---- verificação da sessão: nada do sistema aparece até o login ser confirmado ---- */
 #splash{display:none}
 html.verificando .container-app,html.verificando .modal-unidades{display:none!important}
@@ -171,7 +208,11 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 <div class="splash-aviso"><span>Está demorando mais que o normal para conectar.</span><br><button type="button" id="splashTentar">Tentar novamente</button></div>
 </div>
 <div class="container-app">
-<aside class="barra-lateral">
+<header class="topo-mobile">
+<button type="button" class="botao-menu" id="botaoMenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="menuLateral"><i class="fa-solid fa-bars"></i></button>
+<button type="button" class="botao-unidade" id="botaoUnidadeTopo" aria-label="Escolher a unidade" aria-haspopup="dialog"><i class="fa-solid fa-hospital"></i><span><b id="topoUnidadeNome"></b><small id="topoUnidadeTipo"></small></span><i class="fa-solid fa-chevron-down seta"></i></button>
+</header>
+<aside class="barra-lateral" id="menuLateral">
 <div class="area-logo">
 <div class="logo-qio" role="img" aria-label="QIO Connect"></div>
 </div>
@@ -228,6 +269,7 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 </div>
 </div>
 </aside>
+<div class="fundo-menu" id="fundoMenu"></div>
 <main class="conteudo-principal">
 <div class="content-area">
 <div class="tela ativa" id="home"><div class="home"><div class="home-miolo">
@@ -276,11 +318,7 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 <div class="tela" id="acessos"><iframe data-src="/acessos" id="iframe-sistemas-acessos" title="Sistemas e Acessos"></iframe></div>
 <div class="tela" id="configuracoes"><iframe data-src="/configuracoes" id="iframe-config" title="Configurações"></iframe></div>
 <div class="tela" id="suporte"><iframe data-src="/suporte" id="iframe-suporte" title="Suporte"></iframe></div>
-<<<<<<< HEAD
 <div class="tela" id="admin"><iframe data-src="/admin" id="iframe-admin" title="Painel da TI"></iframe></div>
-=======
-<div class="tela" id="admin"><iframe data-src="/admin" id="iframe-admin" title="Painel TI"></iframe></div>
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 </div>
 </main>
 </div>
@@ -422,6 +460,20 @@ const sync=()=>{$("#homeUnidadeNome").textContent=nome.textContent;$("#homeUnida
 new MutationObserver(sync).observe(document.querySelector(".info-espaco"),{childList:true,subtree:true,characterData:true});
 sync();
 $("#homeUnidade").addEventListener("click",()=>$("#botaoSeletorUnidade").click());
+
+/* celular: gaveta do menu e seletor de unidade na barra superior */
+const celular=matchMedia("(max-width:760px)"), botaoMenu=$("#botaoMenu");
+const menu=abrir=>{document.body.classList.toggle("menu-aberto",abrir);botaoMenu.setAttribute("aria-expanded",abrir);botaoMenu.setAttribute("aria-label",abrir?"Fechar menu":"Abrir menu");};
+botaoMenu.addEventListener("click",()=>menu(!document.body.classList.contains("menu-aberto")));
+$("#fundoMenu").addEventListener("click",()=>menu(false));
+document.querySelectorAll(".item-menu[data-tela]").forEach(i=>i.addEventListener("click",()=>{if(celular.matches)menu(false);}));
+$("#botaoSair").addEventListener("click",()=>menu(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")menu(false);});
+(celular.addEventListener?celular.addEventListener.bind(celular,"change"):celular.addListener.bind(celular))(()=>menu(false));
+$("#botaoUnidadeTopo").addEventListener("click",()=>$("#botaoSeletorUnidade").click());
+const syncTopo=()=>{$("#topoUnidadeNome").textContent=nome.textContent;$("#topoUnidadeTipo").textContent=tipo.textContent;};
+new MutationObserver(syncTopo).observe(document.querySelector(".info-espaco"),{childList:true,subtree:true,characterData:true});
+syncTopo();
 });
 </script>
 </body>

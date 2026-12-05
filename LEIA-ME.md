@@ -16,7 +16,7 @@ Front estático (HTML/CSS/JS, sem bundler) na Vercel + funções em `api/` (Node
 
 ## Como funciona
 - **Login único: CPF + senha, para todos (inclusive a TI).** Não existe login anônimo nem botão "entrar neste aparelho". A tela de entrada tem só CPF, senha, "Esqueci minha senha" e o link para o cadastro.
-- **Cadastro:** a ficha completa termina com a criação da senha (mín. 10 caracteres, letras e números). `/api/cadastro` cria a conta no Firebase Auth (e-mail da ficha + senha) e o registro em `usuarios`/`fichas`. Convite válido = acesso já ativo e a pessoa entra direto; sem convite fica *pendente* até a TI liberar.
+- **Cadastro:** a ficha completa termina com a criação da senha (mín. 8 caracteres, com letra maiúscula, minúscula e número). `/api/cadastro` cria a conta no Firebase Auth (e-mail da ficha + senha) e o registro em `usuarios`/`fichas`. Convite válido = acesso já ativo e a pessoa entra direto; sem convite fica *pendente* até a TI liberar.
 - **Entrar:** `/api/entrar` acha a conta pelo CPF, confere a senha no Firebase Auth e devolve um token para o navegador. O e-mail nunca é enviado ao navegador.
 - **Status e permissões:** custom claims `{ perfil, status, ferramentas }`, definidas só pelo servidor. O token é renovado no front (`getIdToken(true)`).
 - **Firestore:** o navegador só lê `usuarios/{seu uid}`, `ferramentas` (logado) e `unidades` (público). Toda escrita passa pelo servidor.
@@ -36,13 +36,8 @@ Front estático (HTML/CSS/JS, sem bundler) na Vercel + funções em `api/` (Node
 7. Deploy na Vercel (importar o repositório do GitHub). Para testar local use `vercel dev` (as rotas `/api` não rodam abrindo o HTML direto; `vercel.json` já aponta `outputDirectory` para `public`).
 
 ## Rotas (`api/`)
-<<<<<<< HEAD
-`POST /api/cadastro` (com ou sem token: pessoa nova ou cadastro recusado sendo corrigido) · `POST /api/entrar` e `POST /api/recuperar` (públicas, sem token) · `GET|POST /api/vincular` (trocar senha) · `GET /api/ti/resumo|usuarios|ficha|auditoria|sessao` · `POST /api/ti/acao|permissoes|usuarios|convites|exportar|excluir|limpeza`.
-Todas recebem `Authorization: Bearer <idToken>` e respondem `{ ok, dados }`. Rotas `/api/ti/*` exigem claim `perfil=ti` e conferem o Firestore. `excluir` apaga a conta de vez (Auth + `usuarios` + `fichas`, ajusta contadores e deixa só nome/situação em `auditoria`); não vale para a própria conta nem para perfil TI. Acrescentei `sessao` e `exportar` à tabela do projeto (o painel precisa delas).
-=======
 `POST /api/cadastro` (com ou sem token: pessoa nova ou cadastro recusado sendo corrigido) · `POST /api/entrar` e `POST /api/recuperar` (públicas, sem token) · `GET|POST /api/vincular` (trocar senha) · `GET /api/ti/resumo|usuarios|ficha|auditoria|sessao` · `POST /api/ti/acao|permissoes|usuarios|convites|editar|exportar|excluir|limpeza`.
 Todas recebem `Authorization: Bearer <idToken>` e respondem `{ ok, dados }`. Rotas `/api/ti/*` exigem claim `perfil=ti` e conferem o Firestore. `excluir` apaga a conta de vez (Auth + `usuarios` + `fichas`, ajusta contadores e deixa só nome/situação em `auditoria`); não vale para a própria conta nem para perfil TI. `editar` (corpo `{ id, ficha }`) altera a ficha, mantém `usuarios` e o e-mail/nome no Firebase Auth coerentes e grava em `auditoria` só os NOMES dos campos alterados. A ficha aberta mostra as 5 ações mais recentes do histórico. Acrescentei `sessao` e `exportar` à tabela do projeto (o painel precisa delas).
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 Manutenção: `POST /api/ti/limpeza` apaga contas anônimas antigas (sobras do sistema anterior) sem cadastro e inativas há 30+ dias, além de registros vencidos de limite de tentativas (repita com o `proximo` retornado até acabar). `npm run semear:recalcular` refaz os contadores se saírem do lugar.
 
 ## Ferramentas por claim

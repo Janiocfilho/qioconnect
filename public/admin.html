@@ -15,9 +15,6 @@
 <link rel="stylesheet" href="tema.css">
 <script src="tema.js"></script>
 <script src="lib.js"></script>
-<<<<<<< HEAD
-<style>.ficha-grade .nd{font-weight:400;color:var(--texto-mudo)}</style>
-=======
 <style>.ficha-grade .nd{font-weight:400;color:var(--texto-mudo)}
 /* celular: lista em duas linhas por pessoa, abas que rolam de lado, botões do topo em grade */
 @media(max-width:640px){
@@ -37,7 +34,6 @@
   .pilulas .btn{justify-content:center;padding-left:10px;padding-right:10px}
   .pilulas #btnExportar{grid-column:1/-1}
 }</style>
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="firebase.js"></script>
@@ -162,11 +158,7 @@ document.addEventListener('DOMContentLoaded', function () {
       <h3 class="ficha-secao">Vínculo e função</h3>${dl([['Unidade', e(unidades[f.unidade] || f.unidade)], ['Vínculo', e(f.vinculo)], ['Início', dataBr(f.dataInicio)], ['Cargo', e(f.cargo)], ['Profissão', e(f.profissao)], ['CBO', e(f.cbo)], ['Especialidade', e(f.especialidade)], ['Carga horária', f.cargaHoraria ? e(f.cargaHoraria) + ' h/sem' : ''], ['Conselho', e(f.conselho)]])}
       ${rodape}`;
   }
-<<<<<<< HEAD
-  const ROTULO_ACAO = { cadastro_enviado: 'Cadastro enviado', aprovou: 'Acesso liberado', recusou: 'Cadastro recusado', desativou: 'Acesso desativado', reativou: 'Acesso reativado', alterou_permissoes: 'Permissões alteradas', criou_usuario: 'Acesso criado pela TI', criou_convite: 'Convite criado', transferiu_acesso: 'Acesso transferido', excluiu: 'Conta excluída', visualizou_ficha: 'Ficha consultada', exportou_ficha: 'Ficha exportada' };
-=======
   const ROTULO_ACAO = { cadastro_enviado: 'Cadastro enviado', aprovou: 'Acesso liberado', recusou: 'Cadastro recusado', desativou: 'Acesso desativado', reativou: 'Acesso reativado', alterou_permissoes: 'Permissões alteradas', criou_usuario: 'Acesso criado pela TI', criou_convite: 'Convite criado', transferiu_acesso: 'Acesso transferido', excluiu: 'Conta excluída', visualizou_ficha: 'Ficha consultada', exportou_ficha: 'Ficha exportada', editou_ficha: 'Ficha editada' };
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
   const btn = (acao, icone, rotulo, principal, perigo) => `<button type="button" class="btn${principal ? ' principal' : ''}${perigo ? ' perigo' : ''}" data-acao="${acao}"><i class="fa-solid ${icone}"></i> ${rotulo}</button>`;
   function acoes(u) {
     const a = [];
@@ -271,25 +263,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
   Tela.topo();
   (async function iniciar() {
-<<<<<<< HEAD
-    if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é carregado */
-=======
     /* a checagem de sessão e as duas primeiras chamadas saem juntas (uma ida ao servidor a menos). Quem autoriza é o servidor:
        sem perfil TI as chamadas voltam 403 e nada é mostrado. */
     const antecipadas = { resumo: Admin.resumo(), lista: Admin.listar(status, '', '') };
     if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é exibido */
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
     /* nada espera as unidades (baixam o SDK do Firestore): lista e contadores saem na hora, os nomes das unidades entram depois */
     Admin.unidades().then(u => {
       if (!u.ok) return;
       u.dados.forEach(x => unidades[x.id] = x.nome);
       if (itens.length && !lista.querySelector('.item.aberto')) lista.innerHTML = itens.map(linha).join('');
     });
-<<<<<<< HEAD
-    await Promise.all([atualizarResumo(false), carregar()]);
-=======
     await Promise.all([atualizarResumo(false, antecipadas.resumo), carregar(false, antecipadas.lista)]);
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
     setInterval(() => { if (!document.hidden) atualizarResumo(true); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarResumo(true); });
   })();

@@ -31,10 +31,7 @@ window.TI = (function () {
     criarUsuario: d => Api.post('ti/usuarios', d),
     criarConvite: d => Api.post('ti/convites', d),
     excluir: (id, motivo) => Api.post('ti/excluir', { id, motivo }),
-<<<<<<< HEAD
-=======
     editarFicha: (id, ficha) => Api.post('ti/editar', { id, ficha }),
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
     auditoria: cursor => Api.get('ti/auditoria', { cursor })
   };
 
@@ -90,10 +87,7 @@ window.TI = (function () {
 .ti-txt-btn.forte{justify-self:end;font-weight:600}.ti-txt-btn:first-child{justify-self:start}
 .ti-txt-btn:disabled{opacity:.4}.ti-txt-btn:active{opacity:.6}
 .ti-sh-corpo{overflow:auto;padding:18px 16px 22px;display:flex;flex-direction:column}
-<<<<<<< HEAD
-=======
 .ti-sh-corpo>*{flex-shrink:0}
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 .ti-sh-corpo .grupo-t{margin-top:18px}.ti-sh-corpo .grupo-t:first-child{margin-top:0}
 .ti-sh-corpo .grupo{overflow:hidden;border-radius:14px}
 .ti-sh-corpo .linha .linha-valor select{width:100%;padding:11px 0;font:inherit;font-size:.92rem;text-align:right;text-align-last:right;color:var(--texto-opaco);background:transparent;border:0;outline:0;-webkit-appearance:none;appearance:none;cursor:pointer}
@@ -160,11 +154,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
         <div class="grupo"><div class="ti-cab"><span class="ti-av g">${esc(iniciais(u.nome))}</span><div class="ti-tx"><span class="ti-nm">${esc(u.nome)}</span><span class="ti-sub">${esc(rotuloU(u))}</span></div></div></div>
         <h3 class="grupo-t ti-gt">Perfil</h3>
         <div class="grupo"><div class="ti-seg-l"><div class="segmento ti-seg" id="tiPerfil" role="group" aria-label="Perfil">${Object.entries(PERFIS).map(([k, v]) => `<button type="button" data-v="${k}" class="${k === u.perfil ? 'ativo' : ''}">${v}</button>`).join('')}</div></div></div>
-<<<<<<< HEAD
         <p class="grupo-r">O perfil TI libera o painel da TI e todas as ferramentas.</p>
-=======
-        <p class="grupo-r">O perfil TI libera o Painel TI e todas as ferramentas.</p>
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
         <h3 class="grupo-t ti-gt">Ferramentas</h3>
         <div class="grupo" id="tiFerr">${ferr.map(f => linhaFerr(f, u.ferramentas.includes(f.id))).join('')}</div>
         <h3 class="grupo-t ti-gt">Motivo da alteração</h3>
@@ -176,11 +166,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
       $('#tiPerfil').addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
         const novo = b.dataset.v; if (novo === $('#tiPerfil .ativo').dataset.v) return;
-<<<<<<< HEAD
         if (novo === 'ti' && !(await confirmar({ titulo: 'Dar perfil TI?', texto: 'O perfil TI libera o painel da TI e todas as ferramentas.', ok: 'Dar perfil TI' }))) return;
-=======
-        if (novo === 'ti' && !(await confirmar({ titulo: 'Dar perfil TI?', texto: 'O perfil TI libera o Painel TI e todas as ferramentas.', ok: 'Dar perfil TI' }))) return;
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
         $('#tiPerfil').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b));
         document.querySelectorAll('#tiFerr input').forEach(c => { c.checked = PRESET[novo].includes(c.value); });
       });
@@ -270,8 +256,6 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
         const r = await API.criarConvite({ perfilInicial: 'usuario', ferramentasIniciais: [...f.querySelectorAll('[name=ferr]:checked')].map(c => c.value), expiraEm: Date.now() + (+f.dias.value) * 864e5 - 60e3 });
         return r.ok ? { ok: true, html: aviso('ok', 'fa-ticket', `Convite: ${copiavel(r.dados.codigo)}<br><small>Vale até ${new Date(r.dados.expiraEm).toLocaleDateString('pt-BR')}.</small>`) } : r;
       }, 'Gerar');
-<<<<<<< HEAD
-=======
   }
 
   /* ---- TI edita as informações da ficha (folha com todos os campos) ---- */
@@ -319,7 +303,6 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
       Tela.aviso(r.dados.alterados.length ? 'Ficha atualizada' : 'Nenhuma alteração');
       return { ok: true, fechar: true, depois: () => { if (r.dados.alterados.length) aoSalvar(r.dados); } };
     }, 'Salvar');
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
   }
 
   async function iniciar(opcoes) {
@@ -338,9 +321,5 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
     abas.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; }); if (per && !painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); } });
     return true;
   }
-<<<<<<< HEAD
-  return { iniciar, API, confirmar, uid: () => MEU_UID };
-=======
   return { iniciar, API, confirmar, editarFicha, uid: () => MEU_UID };
->>>>>>> bbbb7d6 (Painel TI: historico das fichas limitado a 5, botao de editar ficha e carregamento mais rapido)
 })();

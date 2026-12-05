@@ -35,7 +35,7 @@
           <button type="button" class="ver-senha" data-alvo="senha" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div><div class="msg-erro" id="senha-erro" role="alert"></div></div>
         <div class="linha"><label for="confirmar">Confirmar senha</label><div class="linha-valor"><input id="confirmar" name="confirmar" type="password" autocomplete="new-password" maxlength="128" required>
           <button type="button" class="ver-senha" data-alvo="confirmar" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div><div class="msg-erro" id="confirmar-erro" role="alert"></div></div>
-      </div><p class="grupo-r">Mínimo de 10 caracteres, com letras e números. Não use o CPF. Se esquecer, enviamos um link para o e-mail do cadastro.</p></section></div>
+      </div><p class="grupo-r">Mínimo de 8 caracteres, com letra maiúscula, letra minúscula e número. Não use o CPF. Se esquecer, enviamos um link para o e-mail do cadastro.</p></section></div>
       <div class="auth-acoes"><button class="btn principal" type="submit" id="salvar">Salvar senha</button></div>
     </form>
     <p class="auth-link"><a href="/configuracoes">Voltar</a></p>
@@ -58,8 +58,8 @@ document.addEventListener('DOMContentLoaded', function () {
   form.addEventListener('submit', async e => {
     e.preventDefault(); A.limparErros(form); A.alerta();
     let ok = true;
-    if (f.senha.value.length < 10) { A.erroCampo(f.senha, 'A senha deve ter pelo menos 10 caracteres.'); ok = false; }
-    else if (!/[A-Za-zÀ-ÿ]/.test(f.senha.value) || !/\d/.test(f.senha.value)) { A.erroCampo(f.senha, 'A senha deve misturar letras e números.'); ok = false; }
+    const msgSenha = A.regraSenha(f.senha.value);
+    if (msgSenha) { A.erroCampo(f.senha, msgSenha); ok = false; }
     if (f.senha.value !== f.conf.value) { A.erroCampo(f.conf, 'As senhas não coincidem.'); ok = false; }
     if (!ok) return A.focarPrimeiroErro(form);
     const b = $('salvar'); A.ocupado(b, true, 'Salvando...');

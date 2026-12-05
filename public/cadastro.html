@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded', function () {
     form.innerHTML = ETAPAS.map((e, i) => {
       let corpo;
       if (i === ETAPAS.length - 1) {
-        corpo = `<div class="grupos"><div id="blocoSenha">${grupo('Senha de acesso', A.htmlSenha('senha', 'Senha', 'new-password', '<div class="dica">Mínimo de 10 caracteres, com letras e números. Você vai entrar com o seu CPF e esta senha.</div>') + A.htmlSenha('confirmar', 'Repita a senha', 'new-password'))}</div>
+        corpo = `<div class="grupos"><div id="blocoSenha">${grupo('Senha de acesso', A.htmlSenha('senha', 'Senha', 'new-password', '<div class="dica">Mínimo de 8 caracteres, com letra maiúscula, letra minúscula e número. Você vai entrar com o seu CPF e esta senha.</div>') + A.htmlSenha('confirmar', 'Repita a senha', 'new-password'))}</div>
           ${grupo('Convite', htmlCampo(CONVITE))}
           ${grupo('Declaração', `<label class="linha linha-switch" for="aceite"><span>Declaro que as informações são verdadeiras e estou ciente de que serão usadas pelo RH e pela TI para a criação do meu perfil e para o meu acesso ao sistema.</span><input type="checkbox" id="aceite" name="aceite"></label><div class="msg-erro" id="aceite-erro" role="alert"></div>`)}</div>`;
       } else corpo = `<div class="grupos">${GRUPOS[i].map(([t, ids]) => grupo(t, ids.map(id => htmlCampo(e.campos.find(c => c.id === id))).join(''))).join('')}</div>`;
@@ -165,9 +165,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (i === ETAPAS.length - 1) {
       if (!semSenha) {
         const sv = campos.senha.value, d = A.dig(campos.cpf.value);
-        if (sv.length < 10) { A.erroCampo(campos.senha, 'A senha deve ter pelo menos 10 caracteres.'); ok = false; }
-        else if (!/[A-Za-zÀ-ÿ]/.test(sv) || !/\d/.test(sv)) { A.erroCampo(campos.senha, 'A senha deve misturar letras e números.'); ok = false; }
-        else if (d && sv.replace(/\D/g, '').includes(d)) { A.erroCampo(campos.senha, 'Não use o CPF na senha.'); ok = false; }
+        const msgSenha = A.regraSenha(sv, d);
+        if (msgSenha) { A.erroCampo(campos.senha, msgSenha); ok = false; }
         if (campos.confirmar.value !== sv) { A.erroCampo(campos.confirmar, 'As senhas não coincidem.'); ok = false; }
       }
       const cod = campos.codigoConvite.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
