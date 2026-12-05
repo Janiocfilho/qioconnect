@@ -31,7 +31,7 @@
       <p class="etapa-txt" id="etapaTxt" aria-hidden="true"></p>
       <div class="alerta erro" id="alerta" role="alert" hidden><i class="fa-solid fa-circle-exclamation"></i><span></span></div>
       <form id="form" novalidate></form>
-      <p class="auth-link">Já tem acesso? <a href="login.html">Voltar para o login</a></p>
+      <p class="auth-link">Já tem acesso? <a href="/login">Voltar para o login</a></p>
     </div>
   </section>
 </main>
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('conteudo').innerHTML = `<div class="sucesso" role="status"><i class="fa-solid fa-circle-check icone"></i>
       <h2>${liberado ? 'Acesso liberado!' : 'Cadastro enviado!'}</h2>
       <p>${liberado ? 'O seu convite foi aceito e o acesso já está ativo.' : 'Recebemos a sua ficha. A equipe de TI vai analisar e liberar o seu acesso. Depois disso, entre no sistema com o seu CPF e a sua senha.'}</p>
-      <div class="auth-acoes" style="justify-content:center"><a class="btn principal" href="${liberado ? 'index.html' : 'login.html'}" style="flex:0 1 220px">${liberado ? 'Entrar no sistema' : 'Ir para o login'}</a></div></div>`;
+      <div class="auth-acoes" style="justify-content:center"><a class="btn principal" href="${liberado ? '/' : '/login'}" style="flex:0 1 220px">${liberado ? 'Entrar no sistema' : 'Ir para o login'}</a></div></div>`;
     document.getElementById('cartao').scrollIntoView({ block: 'start' });
   }
 

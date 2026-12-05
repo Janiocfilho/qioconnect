@@ -41,8 +41,8 @@
       <p class="auth-link"><button type="button" class="link-botao" id="esqueci">Esqueci minha senha</button></p>
     </form>
 
-    <p class="auth-link" id="linkRecusado" hidden><a href="cadastro.html">Corrigir e reenviar o cadastro</a></p>
-    <p class="auth-link">Ainda não tem cadastro? <a href="cadastro.html">Cadastre-se</a></p>
+    <p class="auth-link" id="linkRecusado" hidden><a href="/cadastro">Corrigir e reenviar o cadastro</a></p>
+    <p class="auth-link">Ainda não tem cadastro? <a href="/cadastro">Cadastre-se</a></p>
   </section>
 </main>
 <script>
@@ -52,11 +52,11 @@ document.addEventListener('DOMContentLoaded', function () {
   const revelar = () => document.documentElement.classList.remove('verificando');
   if (!window.fb || !fb.configurado) { revelar(); A.alerta('erro', 'Firebase não configurado. Preencha o arquivo firebase.js.'); }
   else A.firebase.situacao(false).then(s => {          /* já está logado? */
-    if (s && s.status === 'ativo') location.replace('index.html'); else { A.marcarSessao(false); revelar(); }
+    if (s && s.status === 'ativo') location.replace('/'); else { A.marcarSessao(false); revelar(); }
   }).catch(revelar);
 
   function tratar(r, botao) {
-    if (r.ok) { location.replace('index.html'); return; }      /* mantém o botão "Entrando..." até a página trocar: nada pisca */
+    if (r.ok) { location.replace('/'); return; }      /* mantém o botão "Entrando..." até a página trocar: nada pisca */
     if (botao) A.ocupado(botao, false);
     $('linkRecusado').hidden = !r.recusado;
     A.alerta(r.pendente ? 'aviso' : 'erro', r.erro || 'Não foi possível entrar. Tente novamente.');

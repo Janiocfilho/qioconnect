@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="verificando">
 <head>
+<script>try{if(localStorage.getItem('cm_sessao')!=='1'){document.documentElement.style.display='none';location.replace('/login')}}catch(e){}</script>
 <meta charset="UTF-8">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -268,14 +269,14 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 </button>
 </div>
 </div></div></div>
-<div class="tela" id="pdf"><iframe data-src="pdf_excel.html" id="iframe-pdf"></iframe></div>
-<div class="tela" id="indicador"><iframe data-src="indicador.html" id="iframe-indicador"></iframe></div>
-<div class="tela" id="filtro"><iframe data-src="filtro.html" id="iframe-filtro"></iframe></div>
-<div class="tela" id="altas-pendentes"><iframe data-src="altas-pendentes.html" id="iframe-altas" title="Altas pendentes por médico"></iframe></div>
-<div class="tela" id="acessos"><iframe data-src="acessos.html" id="iframe-sistemas-acessos" title="Sistemas e Acessos"></iframe></div>
-<div class="tela" id="configuracoes"><iframe data-src="configuracoes.html" id="iframe-config" title="Configurações"></iframe></div>
-<div class="tela" id="suporte"><iframe data-src="suporte.html" id="iframe-suporte" title="Suporte"></iframe></div>
-<div class="tela" id="admin"><iframe data-src="admin.html" id="iframe-admin" title="Painel da TI"></iframe></div>
+<div class="tela" id="pdf"><iframe data-src="/pdf_excel" id="iframe-pdf"></iframe></div>
+<div class="tela" id="indicador"><iframe data-src="/indicador" id="iframe-indicador"></iframe></div>
+<div class="tela" id="filtro"><iframe data-src="/filtro" id="iframe-filtro"></iframe></div>
+<div class="tela" id="altas-pendentes"><iframe data-src="/altas-pendentes" id="iframe-altas" title="Altas pendentes por médico"></iframe></div>
+<div class="tela" id="acessos"><iframe data-src="/acessos" id="iframe-sistemas-acessos" title="Sistemas e Acessos"></iframe></div>
+<div class="tela" id="configuracoes"><iframe data-src="/configuracoes" id="iframe-config" title="Configurações"></iframe></div>
+<div class="tela" id="suporte"><iframe data-src="/suporte" id="iframe-suporte" title="Suporte"></iframe></div>
+<div class="tela" id="admin"><iframe data-src="/admin" id="iframe-admin" title="Painel da TI"></iframe></div>
 </div>
 </main>
 </div>
@@ -317,7 +318,7 @@ const pf2=window.Prefs?Prefs.get():{};if(pf2.telaInicial==="ultima"&&pf2.ultimaT
 });
 </script>
 <script>
-/* Início, menu e sessão. Sem usuário ativo (Firebase Auth + claims) volta para login.html.
+/* Início, menu e sessão. Sem usuário ativo (Firebase Auth + claims) volta para /login.
    A tela fica coberta pela "splash" (html.verificando) até a sessão ser confirmada: nunca aparece menu, nome ou e-mail antes disso. */
 document.addEventListener("DOMContentLoaded",function(){
 const $=s=>document.querySelector(s);
@@ -344,7 +345,7 @@ window.mostrarUsuario=function(nome,email,foto,perfil,ferramentas){
   saudar(nome);
   if(window.Prefs)Prefs.definirUsuario({nome:nome,email:email||"",foto:foto||"",perfil:perfil||"",ferramentas:ferramentas||[]});
 };
-const irLogin=()=>location.replace("login.html");
+const irLogin=()=>location.replace("/login");
 $("#botaoSair").addEventListener("click",async()=>{await Auth.firebase.sair();irLogin();});
 $("#splashTentar").addEventListener("click",()=>location.reload());
 /* conexão muito lenta ou bloqueada: avisa em vez de ficar parado */

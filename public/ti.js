@@ -1,14 +1,17 @@
 /* ti.js — Painel da TI: guarda de acesso, abas, novo acesso, convites e permissões por ferramenta.
    Fala com as rotas /api/ti/* (Vercel). IMPORTANTE: esconder o painel aqui NÃO é segurança; quem autoriza é o servidor
-   (token com claim perfil=ti e conferência no Firestore em toda rota). */
+   (token com claim perfil=ti e conferência no Firestore em toda rota). Visual: padrão iOS do site (grupos, linhas, interruptores, folhas e alertas). */
 window.TI = (function () {
   const $ = s => document.querySelector(s), esc = s => Tela.esc(s);
   const FERR_PADRAO = [['filtro', 'Filtro'], ['indicador', 'Indicadores'], ['pdf_excel', 'PDF / Excel'], ['altas-pendentes', 'Altas pendentes'], ['acessos', 'Sistemas e acessos']];
+  const FERR_VISUAL = { filtro: ['fa-filter', 'ic-azul'], indicador: ['fa-chart-pie', 'ic-laranja'], pdf_excel: ['fa-file-excel', 'ic-verde'], 'altas-pendentes': ['fa-clock', 'ic-vermelho'], acessos: ['fa-link', 'ic-indigo'] };
+  const visual = id => FERR_VISUAL[id] || ['fa-toolbox', 'ic-cinza'];
   const PERFIS = { usuario: 'Usuário', ti: 'TI' };
   const VINCULOS = ['Estatutário', 'REDA', 'CLT', 'Cargo comissionado', 'Cedido', 'Terceirizado', 'Cooperado', 'Residente', 'Estagiário', 'Voluntário'];
   let FERRAMENTAS = FERR_PADRAO.map(([id, nome]) => ({ id, nome }));
   const PRESET = { usuario: ['filtro', 'indicador', 'acessos'], ti: FERR_PADRAO.map(f => f[0]) };
   const aviso = (tipo, icone, msg) => `<div class="alerta ${tipo}"><i class="fa-solid ${icone}"></i><span>${msg}</span></div>`;
+  const iniciais = n => String(n || '').split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
 
   const API = {
     sessao: () => Api.get('ti/sessao'),
@@ -26,15 +29,70 @@ window.TI = (function () {
     salvarPermissoes: (id, corpo) => Api.post('ti/permissoes', Object.assign({ id }, corpo)),
     criarUsuario: d => Api.post('ti/usuarios', d),
     criarConvite: d => Api.post('ti/convites', d),
+    excluir: (id, motivo) => Api.post('ti/excluir', { id, motivo }),
     auditoria: cursor => Api.get('ti/auditoria', { cursor })
   };
 
-  const CSS = `.ti-abas{margin-bottom:18px}.ti-bloq{max-width:520px;margin:12vh auto;text-align:center}.ti-bloq i{font-size:2rem;color:var(--erro)}
-.ti-grade{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px}@media(max-width:760px){.ti-grade{grid-template-columns:1fr}}
-.ti-u{display:flex;flex-direction:column;gap:2px;width:100%;padding:10px 12px;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--borda);border-radius:10px}.ti-u small{color:var(--texto-mudo)}.ti-u.ativo{background:var(--primaria-suave);color:var(--primaria)}
-.ti-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--borda)}.ti-f input{width:20px;height:20px;accent-color:var(--primaria)}
-.ti-campos{display:grid;gap:10px;margin:14px 0}.ti-campos input,.ti-campos select{padding:10px 12px;border:1px solid var(--borda);border-radius:12px;background:var(--superficie);color:inherit;font:inherit}
-.ti-modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.45)}.ti-modal .cartao{width:min(460px,92vw)}`;
+  const CSS = `
+.ti-abas.segmento{display:flex;width:100%;max-width:440px;margin-bottom:18px}.ti-abas button{flex:1}
+.ti-bloq{max-width:520px;margin:12vh auto;text-align:center}.ti-bloq i{font-size:2rem;color:var(--erro)}
+.btn.perigo{color:var(--erro)}.btn.perigo:hover{color:var(--erro);background:var(--erro-fundo)}
+
+/* Permissões: lista à esquerda, editor à direita */
+.ti-grade{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.ti-grade{grid-template-columns:minmax(0,1fr)}}
+.ti-col .grupo{overflow:hidden;border-radius:14px}
+.ti-gt{margin-top:20px}.ti-col>.grupo-t{margin-left:16px}
+.ti-lista{max-height:min(560px,60vh);overflow:auto}
+.ti-u{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px 8px 16px;text-align:left;font:inherit;color:var(--texto);background:transparent;border:0;cursor:pointer;transition:background-color .15s var(--ease)}
+.ti-u+.ti-u::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:rgba(60,60,67,.18)}
+.ti-u:hover{background:rgba(118,118,128,.07)}.ti-u:active{background:rgba(118,118,128,.16)}
+.ti-u.ativo{background:var(--primaria-suave)}.ti-u.ativo .ti-nm{color:var(--primaria)}
+.ti-u>.fa-chevron-right{font-size:.8rem;color:#C7C7CC}
+.ti-av{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;font-size:.82rem;font-weight:700;color:var(--primaria);background:var(--primaria-suave);border-radius:50%}
+.ti-av.g{width:56px;height:56px;font-size:1.1rem}
+.ti-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.ti-nm{font-size:.95rem;font-weight:500;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-sub{margin-top:1px;font-size:.76rem;line-height:1.3;color:var(--texto-mudo)}
+.ti-cab{display:flex;align-items:center;gap:14px;padding:16px}
+.ti-cab .ti-nm{font-size:1.1rem;font-weight:600;white-space:normal}
+.ti-seg-l{padding:12px 16px}.ti-seg{display:flex;width:100%}.ti-seg button{flex:1}
+.ti-linha{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;font:inherit;text-align:left;color:var(--texto);background:transparent;border:0;cursor:pointer}
+.ti-linha+.ti-linha::before{content:"";position:absolute;top:0;left:60px;right:0;height:.5px;background:rgba(60,60,67,.18)}
+.ti-linha.livre{cursor:text}
+.ti-in{width:100%;padding:10px 0;font:inherit;font-size:.95rem;color:var(--texto);background:transparent!important;border:0!important;box-shadow:none!important;outline:0}
+.ti-in::placeholder{color:#B4B4B9}
+.ti-sw{-webkit-appearance:none;appearance:none;position:relative;flex-shrink:0;width:46px;height:28px;margin:0;border-radius:999px;background:rgba(120,120,128,.32);cursor:pointer;transition:background-color .25s var(--ease)}
+.ti-sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#FFF;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform .25s var(--ease)}
+.ti-sw:checked{background:var(--primaria)}.ti-sw:checked::after{transform:translateX(18px)}
+.ti-sw:focus-visible{outline:2px solid var(--primaria);outline-offset:2px}
+.ti-ret:not(:empty){margin-top:16px}
+.ti-acoes{margin-top:18px}.ti-acoes .btn{width:100%;justify-content:center;padding:13px 16px;font-size:1rem;border-radius:12px}
+.ti-perigo{margin-top:18px}.ti-perigo .ti-linha{justify-content:center;gap:8px;color:var(--erro);font-weight:500}.ti-perigo .ti-linha:hover{background:var(--erro-fundo)}
+.ti-vazio{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 24px;text-align:center;color:var(--texto-mudo);font-size:.88rem}
+.ti-vazio b{margin-top:8px;font-size:1rem;color:var(--texto)}
+.ti-vazio .ic-sq{width:52px;height:52px;border-radius:13px}.ti-vazio .ic-sq i{font-size:1.7rem}
+.ti-lista .vazio,.ti-vazio+.vazio{padding:24px 16px}
+
+/* folhas (Novo acesso, Convite) */
+.ti-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.38);animation:tiFundo .2s ease}
+@media(min-width:640px){.ti-modal{align-items:center;padding:24px}}
+.ti-sheet{width:min(480px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;background:var(--fundo);border-radius:22px 22px 0 0;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:tiSobe .3s var(--ease)}
+@media(min-width:640px){.ti-sheet{border-radius:22px}}
+.ti-sh-cab{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:14px 16px;background:var(--superficie);border-bottom:.5px solid rgba(60,60,67,.18)}
+.ti-sh-cab h3{font-size:1rem;font-weight:600;text-align:center}
+.ti-txt-btn{padding:6px 4px;font:inherit;font-size:1rem;color:var(--primaria);background:none;border:0;cursor:pointer}
+.ti-txt-btn.forte{justify-self:end;font-weight:600}.ti-txt-btn:first-child{justify-self:start}
+.ti-txt-btn:disabled{opacity:.4}.ti-txt-btn:active{opacity:.6}
+.ti-sh-corpo{overflow:auto;padding:18px 16px 22px;display:flex;flex-direction:column}
+.ti-sh-corpo .grupo-t{margin-top:18px}.ti-sh-corpo .grupo-t:first-child{margin-top:0}
+.ti-sh-corpo .grupo{overflow:hidden;border-radius:14px}
+.ti-sh-corpo .linha .linha-valor select{width:100%;padding:11px 0;font:inherit;font-size:.92rem;text-align:right;text-align-last:right;color:var(--texto-opaco);background:transparent;border:0;outline:0;-webkit-appearance:none;appearance:none;cursor:pointer}
+.ti-cod{padding:3px 8px;font-size:.95rem;letter-spacing:.04em;background:var(--preenchimento);border-radius:8px;user-select:all}
+@keyframes tiFundo{from{opacity:0}to{opacity:1}}
+@keyframes tiSobe{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+html[data-tema=escuro] .alerta-ios{background:rgba(44,44,46,.96)}
+html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
 
   function bloquear(r) {
     const falha = r && !r.ok && r.dados && r.dados.http !== 403 && r.dados.http !== 401;   /* erro do servidor, não falta de permissão */
@@ -43,75 +101,157 @@ window.TI = (function () {
       : '<div class="cartao ti-bloq"><i class="fa-solid fa-lock"></i><h2 style="margin:10px 0 6px">Acesso restrito à TI</h2><p>Esta área é exclusiva do perfil da TI. Se você precisa dela, fale com a coordenação.</p></div>';
   }
 
+  /* ---- alerta de confirmação no estilo iOS; devolve Promise<boolean> ---- */
+  function confirmar({ titulo, texto, ok = 'Confirmar', perigo = false }) {
+    return new Promise(resolve => {
+      const f = document.createElement('div'); f.className = 'alerta-fundo'; f.setAttribute('role', 'presentation');
+      f.innerHTML = `<div class="alerta-ios" role="alertdialog" aria-modal="true"><h3>${esc(titulo)}</h3><p>${esc(texto || '')}</p><div class="acoes"><button type="button" data-n>Cancelar</button><button type="button" data-s${perigo ? ' class="perigo"' : ''}>${esc(ok)}</button></div></div>`;
+      document.body.appendChild(f);
+      requestAnimationFrame(() => f.classList.add('on'));
+      const tecla = e => { if (e.key === 'Escape') fim(false); };
+      const fim = v => { f.classList.remove('on'); document.removeEventListener('keydown', tecla); setTimeout(() => f.remove(), 230); resolve(v); };
+      document.addEventListener('keydown', tecla);
+      f.addEventListener('click', e => { if (e.target === f || e.target.hasAttribute('data-n')) fim(false); else if (e.target.hasAttribute('data-s')) fim(true); });
+      f.querySelector('[data-n]').focus();
+    });
+  }
+
+  /* linha de ferramenta: ícone colorido + nome + interruptor */
+  const linhaFerr = (f, marcado, nome) => {
+    const [ic, cor] = visual(f.id);
+    return `<label class="ti-linha"><span class="ic-sq ${cor}"><i class="fa-solid ${ic}"></i></span><span class="ti-tx"><span class="ti-nm">${esc(f.nome)}</span></span><input type="checkbox" class="ti-sw"${nome ? ` name="${nome}"` : ''} value="${esc(f.id)}"${marcado ? ' checked' : ''}></label>`;
+  };
+  const vazioEditor = () => `<div class="grupo"><div class="ti-vazio"><span class="ic-sq ic-indigo"><i class="fa-solid fa-user-lock"></i></span><b>Permissões de acesso</b><span>Escolha um usuário na lista para ver e alterar o perfil e as ferramentas que ele acessa.</span></div></div>`;
+  const rotuloU = u => [PERFIS[u.perfil] || u.perfil, u.ferramentas.length + ' ferramenta' + (u.ferramentas.length === 1 ? '' : 's'), u.status !== 'ativo' ? u.status : ''].filter(Boolean).join(' · ');
+
   /* ---- Permissões ---- */
-  function montarPermissoes(painel) {
-    painel.innerHTML = `<div class="ti-grade"><div class="cartao"><label class="busca"><i class="fa-solid fa-magnifying-glass"></i><input id="tiBusca" type="search" placeholder="Buscar usuário" aria-label="Buscar usuário" autocomplete="off"></label><div id="tiUsers" style="margin-top:8px"></div></div><div class="cartao" id="tiEd"><p class="vazio">Escolha um usuário para ver e alterar as ferramentas que ele acessa.</p></div></div>`;
+  function montarPermissoes(painel, recarregar) {
+    painel.innerHTML = `<div class="ti-grade">
+      <div class="ti-col">
+        <label class="busca-ios"><i class="fa-solid fa-magnifying-glass"></i><input id="tiBusca" type="search" placeholder="Buscar por nome ou CPF completo" aria-label="Buscar usuário" autocomplete="off"></label>
+        <h3 class="grupo-t ti-gt">Usuários</h3>
+        <div class="grupo ti-lista" id="tiUsers"></div>
+      </div>
+      <div class="ti-col" id="tiEd">${vazioEditor()}</div>
+    </div>`;
     let sel = null, ferr = [], lista = [];
+
     const carregar = async () => {
       const r = await API.usuarios($('#tiBusca').value.trim());
       if (!r.ok) { $('#tiUsers').innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar.')}</p>`; return; }
       lista = r.dados;
-      $('#tiUsers').innerHTML = r.dados.length ? r.dados.map(u => `<button type="button" class="ti-u${sel && sel.id === u.id ? ' ativo' : ''}" data-id="${u.id}"><b>${esc(u.nome)}</b><small>${PERFIS[u.perfil] || u.perfil} · ${u.ferramentas.length} ferramenta${u.ferramentas.length === 1 ? '' : 's'}${u.status !== 'ativo' ? ' · ' + esc(u.status) : ''}</small></button>`).join('') : '<p class="vazio">Nenhum usuário encontrado.</p>';
+      $('#tiUsers').innerHTML = lista.length
+        ? lista.map(u => `<button type="button" class="ti-u${sel && sel.id === u.id ? ' ativo' : ''}" data-id="${esc(u.id)}"><span class="ti-av">${esc(iniciais(u.nome))}</span><span class="ti-tx"><span class="ti-nm">${esc(u.nome)}</span><span class="ti-sub">${esc(rotuloU(u))}</span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`).join('')
+        : '<p class="vazio">Nenhum usuário encontrado.</p>';
     };
+
     const editor = u => {
       sel = u;
-      $('#tiEd').innerHTML = `<h3 class="cartao-cab"><i class="fa-solid fa-user-lock"></i>${esc(u.nome)}</h3>
-        <div class="ti-campos"><label>Perfil<select id="tiPerfil">${Object.entries(PERFIS).map(([k, v]) => `<option value="${k}"${k === u.perfil ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>
-        <div id="tiFerr">${ferr.map(f => `<label class="ti-f"><span>${esc(f.nome)}</span><input type="checkbox" value="${f.id}"${u.ferramentas.includes(f.id) ? ' checked' : ''}></label>`).join('')}</div>
-        <div class="ti-campos"><input id="tiMotivo" maxlength="200" placeholder="Motivo da alteração (fica no registro)" aria-label="Motivo da alteração"></div>
-        <div id="tiRet"></div><div class="acoes-ficha"><button class="btn principal" id="tiSalvar" type="button"><i class="fa-solid fa-floppy-disk"></i> Salvar permissões</button></div>`;
-      $('#tiPerfil').addEventListener('change', e => { if (e.target.value === 'ti' && !confirm('O perfil TI libera este painel e todas as ferramentas. Confirmar?')) { e.target.value = u.perfil; return; } document.querySelectorAll('#tiFerr input').forEach(c => c.checked = PRESET[e.target.value].includes(c.value)); });
+      $('#tiEd').innerHTML = `
+        <div class="grupo"><div class="ti-cab"><span class="ti-av g">${esc(iniciais(u.nome))}</span><div class="ti-tx"><span class="ti-nm">${esc(u.nome)}</span><span class="ti-sub">${esc(rotuloU(u))}</span></div></div></div>
+        <h3 class="grupo-t ti-gt">Perfil</h3>
+        <div class="grupo"><div class="ti-seg-l"><div class="segmento ti-seg" id="tiPerfil" role="group" aria-label="Perfil">${Object.entries(PERFIS).map(([k, v]) => `<button type="button" data-v="${k}" class="${k === u.perfil ? 'ativo' : ''}">${v}</button>`).join('')}</div></div></div>
+        <p class="grupo-r">O perfil TI libera o painel da TI e todas as ferramentas.</p>
+        <h3 class="grupo-t ti-gt">Ferramentas</h3>
+        <div class="grupo" id="tiFerr">${ferr.map(f => linhaFerr(f, u.ferramentas.includes(f.id))).join('')}</div>
+        <h3 class="grupo-t ti-gt">Motivo da alteração</h3>
+        <div class="grupo"><label class="ti-linha livre"><input id="tiMotivo" class="ti-in" maxlength="200" placeholder="Fica no registro de auditoria" aria-label="Motivo da alteração" autocomplete="off"></label></div>
+        <div class="ti-ret" id="tiRet"></div>
+        <div class="ti-acoes"><button class="btn principal" id="tiSalvar" type="button"><i class="fa-solid fa-floppy-disk"></i> Salvar permissões</button></div>
+        ${u.perfil === 'ti' ? '' : '<div class="grupo ti-perigo"><button type="button" class="ti-linha" id="tiExcluir"><i class="fa-solid fa-trash"></i><span>Excluir conta</span></button></div>'}`;
+
+      $('#tiPerfil').addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const novo = b.dataset.v; if (novo === $('#tiPerfil .ativo').dataset.v) return;
+        if (novo === 'ti' && !(await confirmar({ titulo: 'Dar perfil TI?', texto: 'O perfil TI libera o painel da TI e todas as ferramentas.', ok: 'Dar perfil TI' }))) return;
+        $('#tiPerfil').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b));
+        document.querySelectorAll('#tiFerr input').forEach(c => { c.checked = PRESET[novo].includes(c.value); });
+      });
+
       $('#tiSalvar').addEventListener('click', async () => {
-        const motivo = $('#tiMotivo').value.trim(), perfil = $('#tiPerfil').value, ids = [...document.querySelectorAll('#tiFerr input:checked')].map(c => c.value);
-        if (!motivo) { $('#tiRet').innerHTML = '<div class="alerta erro"><i class="fa-solid fa-circle-exclamation"></i><span>Informe o motivo da alteração.</span></div>'; return; }
-        if (!confirm('Alterar as permissões de ' + u.nome + '?')) return;
+        const motivo = $('#tiMotivo').value.trim(), perfil = $('#tiPerfil .ativo').dataset.v, ids = [...document.querySelectorAll('#tiFerr input:checked')].map(c => c.value);
+        if (!motivo) { $('#tiRet').innerHTML = aviso('erro', 'fa-circle-exclamation', 'Informe o motivo da alteração.'); $('#tiMotivo').focus(); return; }
+        if (!(await confirmar({ titulo: 'Alterar permissões?', texto: 'As permissões de ' + u.nome + ' serão alteradas.', ok: 'Alterar' }))) return;
         const b = $('#tiSalvar'); b.disabled = true; const r = await API.salvarPermissoes(u.id, { perfil, ferramentas: ids, motivo }); b.disabled = false;
-        if (!r.ok) { $('#tiRet').innerHTML = `<div class="alerta erro"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro)}</span></div>`; return; }
-        Tela.aviso('Permissões salvas'); u.perfil = perfil; u.ferramentas = ids; await carregar();
+        if (!r.ok) { $('#tiRet').innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro)); return; }
+        Tela.aviso('Permissões salvas'); u.perfil = perfil; u.ferramentas = ids; await carregar(); editor(u);
+      });
+
+      const ex = $('#tiExcluir');
+      if (ex) ex.addEventListener('click', async () => {
+        if (!(await confirmar({ titulo: 'Excluir conta?', texto: 'A conta de ' + u.nome + ' será apagada do banco de dados e deixará de aparecer no painel. Isso não pode ser desfeito.', ok: 'Excluir', perigo: true }))) return;
+        ex.disabled = true; const r = await API.excluir(u.id); ex.disabled = false;
+        if (!r.ok) { $('#tiRet').innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro || 'Não foi possível excluir.')); return; }
+        Tela.aviso('Conta excluída'); sel = null; $('#tiEd').innerHTML = vazioEditor(); await carregar(); if (recarregar) recarregar();
       });
     };
-    $('#tiUsers').addEventListener('click', async e => { const b = e.target.closest('.ti-u'); if (!b) return; const u = lista.find(x => x.id === b.dataset.id); if (u) { editor(u); carregar(); } });
+
+    $('#tiUsers').addEventListener('click', e => {
+      const b = e.target.closest('.ti-u'); if (!b) return;
+      const u = lista.find(x => x.id === b.dataset.id); if (!u) return;
+      editor(u); carregar();
+      if (matchMedia('(max-width:820px)').matches) $('#tiEd').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     let t; $('#tiBusca').addEventListener('input', () => { clearTimeout(t); t = setTimeout(carregar, 250); });
     API.ferramentas().then(r => { ferr = r.dados; }); carregar();
   }
 
-  /* ---- modais (Novo acesso, Convite) ---- */
-  function modal(titulo, icone, corpo, aoEnviar, rotuloEnviar) {
+  /* ---- folhas (Novo acesso, Convite) ---- */
+  function modal(titulo, corpo, aoEnviar, rotuloEnviar) {
     const m = document.createElement('div'); m.className = 'ti-modal';
-    m.innerHTML = `<form class="cartao"><h3 class="cartao-cab"><i class="fa-solid ${icone}"></i>${titulo}</h3><div class="ti-campos">${corpo}</div><div id="tiRet"></div><div class="acoes-ficha"><button class="btn" type="button" data-x>Fechar</button><button class="btn principal" type="submit">${rotuloEnviar}</button></div></form>`;
+    m.innerHTML = `<form class="ti-sheet" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><div class="ti-sh-cab"><button class="ti-txt-btn" type="button" data-x>Fechar</button><h3>${esc(titulo)}</h3><button class="ti-txt-btn forte" type="submit">${esc(rotuloEnviar)}</button></div><div class="ti-sh-corpo">${corpo}<div class="ti-ret" id="tiRet"></div></div></form>`;
     document.body.appendChild(m);
-    const f = m.querySelector('form'), ret = m.querySelector('#tiRet'), enviar = f.querySelector('[type=submit]');
-    m.addEventListener('click', e => { if (e.target === m || e.target.dataset.x !== undefined) m.remove(); });
+    const f = m.querySelector('form'), ret = m.querySelector('#tiRet'), enviar = f.querySelector('[type=submit]'), fechar = f.querySelector('[data-x]');
+    const sair = () => { document.removeEventListener('keydown', tecla); m.remove(); };
+    const tecla = e => { if (e.key === 'Escape') sair(); };
+    document.addEventListener('keydown', tecla);
+    m.addEventListener('click', e => { if (e.target === m || e.target === fechar) sair(); });
     f.addEventListener('submit', async e => {
       e.preventDefault(); enviar.disabled = true; ret.innerHTML = '';
       const r = await aoEnviar(f);
       if (!r.ok) { enviar.disabled = false; const c = r.dados.campos ? ' ' + Object.values(r.dados.campos).map(esc).join(' ') : ''; ret.innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro || 'Não foi possível concluir.') + c); return; }
-      enviar.remove(); ret.innerHTML = r.html;
+      enviar.style.visibility = 'hidden'; fechar.textContent = 'Concluir'; ret.innerHTML = r.html;
       const cp = ret.querySelector('[data-copiar]'); if (cp) cp.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copiar).then(() => Tela.aviso('Copiado'), () => Tela.aviso('Não foi possível copiar')); });
       if (r.depois) r.depois();
     });
+    const p = f.querySelector('input,select'); if (p) p.focus();
     return f;
   }
-  const copiavel = t => `<code>${esc(t)}</code> <button type="button" class="btn mini" data-copiar="${esc(t)}"><i class="fa-regular fa-copy"></i> Copiar</button>`;
-  const opcoesFerr = () => FERRAMENTAS.map(f => `<label class="ti-f"><span>${esc(f.nome)}</span><input type="checkbox" name="ferr" value="${esc(f.id)}"${PRESET.usuario.includes(f.id) ? ' checked' : ''}></label>`).join('');
+  const copiavel = t => `<code class="ti-cod">${esc(t)}</code> <button type="button" class="btn mini" data-copiar="${esc(t)}"><i class="fa-solid fa-copy"></i> Copiar</button>`;
+  const secaoFerr = () => `<h3 class="grupo-t">Ferramentas liberadas</h3><div class="grupo">${FERRAMENTAS.map(f => linhaFerr(f, PRESET.usuario.includes(f.id), 'ferr')).join('')}</div>`;
+  /* linha de formulário (rótulo à esquerda, valor à direita), como nos ajustes do iOS */
+  const campo = (id, rotulo, entrada) => `<div class="linha"><label for="tiN_${id}">${rotulo}</label><div class="linha-valor">${entrada}</div></div>`;
 
   /* TI cria um acesso (conta real com CPF e e-mail). A pessoa define a senha em "Esqueci minha senha" na tela de entrada. */
   function novoCadastro(aoCriar) {
-    const f = modal('Novo acesso', 'fa-user-plus', `<input name="nome" placeholder="Nome completo" required maxlength="120"><input name="cpf" placeholder="CPF" inputmode="numeric" required maxlength="14" autocomplete="off"><input name="email" type="email" placeholder="E-mail" required maxlength="254" autocomplete="off"><select name="unidade" required><option value="">Unidade</option></select><select name="vinculo" required><option value="">Vínculo</option>${VINCULOS.map(v => `<option>${esc(v)}</option>`).join('')}</select><div>${opcoesFerr()}</div><p class="vazio">O perfil TI é dado depois, em Permissões.</p>`,
+    const f = modal('Novo acesso', `<div class="grupo">
+        ${campo('nome', 'Nome', '<input id="tiN_nome" name="nome" placeholder="Nome completo" required maxlength="120" autocomplete="off">')}
+        ${campo('cpf', 'CPF', '<input id="tiN_cpf" name="cpf" placeholder="000.000.000-00" inputmode="numeric" required maxlength="14" autocomplete="off">')}
+        ${campo('email', 'E-mail', '<input id="tiN_email" name="email" type="email" placeholder="nome@dominio.com" required maxlength="254" autocomplete="off">')}
+      </div>
+      <h3 class="grupo-t">Lotação</h3>
+      <div class="grupo">
+        ${campo('unidade', 'Unidade', '<select id="tiN_unidade" name="unidade" required><option value="">Selecione</option></select>')}
+        ${campo('vinculo', 'Vínculo', `<select id="tiN_vinculo" name="vinculo" required><option value="">Selecione</option>${VINCULOS.map(v => `<option>${esc(v)}</option>`).join('')}</select>`)}
+      </div>
+      ${secaoFerr()}
+      <p class="grupo-r">O perfil TI é dado depois, em Permissões de acesso.</p>`,
       async f => {
         const r = await API.criarUsuario({ nome: f.nome.value.trim(), cpf: f.cpf.value.trim(), email: f.email.value.trim(), unidade: f.unidade.value, vinculo: f.vinculo.value, perfil: 'usuario', ferramentas: [...f.querySelectorAll('[name=ferr]:checked')].map(c => c.value) });
         if (!r.ok) return r;
         return { ok: true, depois: aoCriar, html: aviso('ok', 'fa-circle-check', `Acesso criado.<br><small>Avise a pessoa para tocar em "Esqueci minha senha" na tela de entrada e informar o CPF: o link para criar a senha vai para o e-mail cadastrado.</small>`) };
-      }, 'Criar acesso');
+      }, 'Criar');
     Auth.firebase.unidades().then(r => { if (r.ok) f.unidade.insertAdjacentHTML('beforeend', r.dados.map(u => `<option value="${esc(u.id)}">${esc(u.nome)}</option>`).join('')); });
   }
 
   function novoConvite() {
-    modal('Gerar convite', 'fa-ticket', `<label>Validade<select name="dias"><option value="1">1 dia</option><option value="7" selected>7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option></select></label><div>${opcoesFerr()}</div><p class="vazio">Uso único. Quem se cadastrar com o código já entra com o acesso liberado.</p>`,
+    modal('Gerar convite', `<div class="grupo">${campo('dias', 'Validade', '<select id="tiN_dias" name="dias"><option value="1">1 dia</option><option value="7" selected>7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option></select>')}</div>
+      ${secaoFerr()}
+      <p class="grupo-r">Uso único. Quem se cadastrar com o código já entra com o acesso liberado.</p>`,
       async f => {
         const r = await API.criarConvite({ perfilInicial: 'usuario', ferramentasIniciais: [...f.querySelectorAll('[name=ferr]:checked')].map(c => c.value), expiraEm: Date.now() + (+f.dias.value) * 864e5 - 60e3 });
         return r.ok ? { ok: true, html: aviso('ok', 'fa-ticket', `Convite: ${copiavel(r.dados.codigo)}<br><small>Vale até ${new Date(r.dados.expiraEm).toLocaleDateString('pt-BR')}.</small>`) } : r;
-      }, 'Gerar código');
+      }, 'Gerar');
   }
 
   async function iniciar(opcoes) {
@@ -126,8 +266,8 @@ window.TI = (function () {
     const pil = document.querySelector('.pilulas'), recarregar = opcoes && opcoes.recarregar;
     const mk = (cls, icone, rotulo, fn) => { const b = document.createElement('button'); b.className = 'btn' + cls; b.type = 'button'; b.innerHTML = `<i class="fa-solid ${icone}"></i> ${rotulo}`; b.addEventListener('click', fn); pil.prepend(b); return b; };
     const botoes = [mk('', 'fa-ticket', 'Gerar convite', novoConvite), mk(' principal', 'fa-user-plus', 'Novo acesso', () => novoCadastro(recarregar))];
-    abas.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; }); if (per && !painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel); } });
+    abas.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; }); if (per && !painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); } });
     return true;
   }
-  return { iniciar, API };
+  return { iniciar, API, confirmar };
 })();

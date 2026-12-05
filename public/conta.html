@@ -38,7 +38,7 @@
       </div><p class="grupo-r">Mínimo de 10 caracteres, com letras e números. Não use o CPF. Se esquecer, enviamos um link para o e-mail do cadastro.</p></section></div>
       <div class="auth-acoes"><button class="btn principal" type="submit" id="salvar">Salvar senha</button></div>
     </form>
-    <p class="auth-link"><a href="configuracoes.html">Voltar</a></p>
+    <p class="auth-link"><a href="/configuracoes">Voltar</a></p>
   </section>
 </main>
 <script>
@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
   A.ativarVerSenha(document); A.limparAoDigitar(form);
   (async () => {
     if (!window.fb || !fb.configurado) { A.alerta('erro', 'Firebase não configurado.'); return; }
-    await fb.pronto; if (!fb.auth.currentUser) { location.replace('login.html'); return; }
+    await fb.pronto; if (!fb.auth.currentUser) { location.replace('/login'); return; }
     const r = await F.infoSenha();
     if (!r.ok) { A.alerta('erro', r.erro || 'Não foi possível carregar.'); form.hidden = true; return; }
     $('infoEmail').hidden = false;

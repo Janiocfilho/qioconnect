@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="tema.css">
 <script src="tema.js"></script>
 <script src="lib.js"></script>
+<style>.ficha-grade .nd{font-weight:400;color:var(--texto-mudo)}</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="firebase.js"></script>
@@ -72,6 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
     listar: (status, q, cursor) => Api.get('ti/usuarios', { status, q, cursor }),
     ficha: id => Api.get('ti/ficha', { id }),
     acao: (id, acao, corpo) => Api.post('ti/acao', { id, acao, motivo: corpo && corpo.motivo }),
+    excluir: id => Api.post('ti/excluir', { id }),
     exportar: ids => Api.post('ti/exportar', { ids })
   };
   let proximo = null;
@@ -120,7 +122,7 @@ document.addEventListener('DOMContentLoaded', function () {
   $('#btnMais').addEventListener('click', () => carregar(true));
 
   /* ---- ficha aberta ---- */
-  const dl = pares => `<dl class="ficha-grade">${pares.filter(p => p[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  const dl = pares => `<dl class="ficha-grade">${pares.filter(p => p[1] || p[2]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v || '<span class="nd">Não informado</span>'}</dd></div>`).join('')}</dl>`;
   function htmlFicha(f, u, hist) {
     const e = esc;
     const rodape = `${u.status === 'recusado' && u.motivo ? `<div class="alerta erro" style="margin-top:14px"><i class="fa-solid fa-ban"></i><span>Motivo da recusa: ${e(u.motivo)}</span></div>` : ''}
@@ -129,15 +131,15 @@ document.addEventListener('DOMContentLoaded', function () {
       <ul class="historico">${hist.map(h => `<li>${dataHora(h.quando)} · ${e(ROTULO_ACAO[h.acao] || h.acao)}${h.ator ? ' por ' + e(h.ator) : ''}</li>`).join('')}</ul>`;
     if (!f) return '<p class="vazio">Este acesso não tem ficha cadastral (foi criado pela TI ou por script).</p>' + rodape;
     const mat = f.matricula ? e(f.matricula) + (f.matriculaDerivadaDoCpf ? ' <small>(5 primeiros dígitos do CPF)</small>' : '') : '';
-    return `<h3 class="ficha-secao">Dados pessoais</h3>${dl([['Nome completo', e(f.nome)], ['Nascimento', dataBr(f.dataNascimento)], ['Estado civil', e(f.estadoCivil)], ['Naturalidade', e(f.naturalidade) + (f.ufNaturalidade ? ' / ' + e(f.ufNaturalidade) : '')], ['Nacionalidade', e(f.nacionalidade)], ['Mãe', e(f.nomeMae)], ['Pai', e(f.nomePai)], ['Dependentes', e(f.numDependentes)]])}
+    return `<h3 class="ficha-secao">Dados pessoais</h3>${dl([['Nome completo', e(f.nome)], ['Nascimento', dataBr(f.dataNascimento)], ['Estado civil', e(f.estadoCivil)], ['Naturalidade', e(f.naturalidade) + (f.ufNaturalidade ? ' / ' + e(f.ufNaturalidade) : '')], ['Nacionalidade', e(f.nacionalidade)], ['Nome da mãe', e(f.nomeMae), 1], ['Nome do pai', e(f.nomePai), 1], ['Dependentes', e(f.numDependentes)]])}
       <h3 class="ficha-secao">Documentos e contato</h3>${dl([['CPF', cpfFmt(f.cpf)], ['RG', e(f.rg)], ['Matrícula', mat], ['E-mail', e(f.email)], ['Telefone', telFmt(f.telefone)]])}
       <h3 class="ficha-secao">Endereço</h3>${dl([['Endereço', e(f.endereco)], ['Complemento', e(f.complemento)], ['Bairro', e(f.bairro)], ['Cidade', e(f.cidade)], ['CEP', cepFmt(f.cep)]])}
       <h3 class="ficha-secao">Formação</h3>${dl([['Grau de instrução', e(f.grauInstrucao)], ['Curso', e(f.curso)], ['Instituição', e(f.instituicao)], ['Ingresso / conclusão', e(f.anoIngressoCurso) + ' / ' + e(f.anoConclusaoCurso)]])}
       <h3 class="ficha-secao">Vínculo e função</h3>${dl([['Unidade', e(unidades[f.unidade] || f.unidade)], ['Vínculo', e(f.vinculo)], ['Início', dataBr(f.dataInicio)], ['Cargo', e(f.cargo)], ['Profissão', e(f.profissao)], ['CBO', e(f.cbo)], ['Especialidade', e(f.especialidade)], ['Carga horária', f.cargaHoraria ? e(f.cargaHoraria) + ' h/sem' : ''], ['Conselho', e(f.conselho)]])}
       ${rodape}`;
   }
-  const ROTULO_ACAO = { cadastro_enviado: 'Cadastro enviado', aprovou: 'Acesso liberado', recusou: 'Cadastro recusado', desativou: 'Acesso desativado', reativou: 'Acesso reativado', alterou_permissoes: 'Permissões alteradas', criou_usuario: 'Acesso criado pela TI', criou_convite: 'Convite criado', transferiu_acesso: 'Acesso transferido', visualizou_ficha: 'Ficha consultada', exportou_ficha: 'Ficha exportada' };
-  const btn = (acao, icone, rotulo, principal) => `<button type="button" class="btn${principal ? ' principal' : ''}" data-acao="${acao}"><i class="fa-solid ${icone}"></i> ${rotulo}</button>`;
+  const ROTULO_ACAO = { cadastro_enviado: 'Cadastro enviado', aprovou: 'Acesso liberado', recusou: 'Cadastro recusado', desativou: 'Acesso desativado', reativou: 'Acesso reativado', alterou_permissoes: 'Permissões alteradas', criou_usuario: 'Acesso criado pela TI', criou_convite: 'Convite criado', transferiu_acesso: 'Acesso transferido', excluiu: 'Conta excluída', visualizou_ficha: 'Ficha consultada', exportou_ficha: 'Ficha exportada' };
+  const btn = (acao, icone, rotulo, principal, perigo) => `<button type="button" class="btn${principal ? ' principal' : ''}${perigo ? ' perigo' : ''}" data-acao="${acao}"><i class="fa-solid ${icone}"></i> ${rotulo}</button>`;
   function acoes(u) {
     const a = [];
     if (u.status === 'pendente' || u.status === 'recusado') a.push(btn('aprovar', 'fa-circle-check', 'Liberar acesso', true));
@@ -145,6 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (u.status === 'ativo') a.push(btn('desativar', 'fa-user-slash', 'Desativar'));
     if (u.status === 'desativado') a.push(btn('reativar', 'fa-user-check', 'Reativar', true));
     a.push(btn('exportar', 'fa-file-excel', 'Exportar ficha'));
+    if (u.perfil !== 'ti') a.push(btn('excluir', 'fa-trash', 'Excluir conta', false, true));
     return a.join('');
   }
 
@@ -170,7 +173,15 @@ document.addEventListener('DOMContentLoaded', function () {
       f.addEventListener('submit', async ev => { ev.preventDefault(); await executar(id, 'recusar', { motivo: f.querySelector('input').value }, b, ret); });
       return;
     }
-    if (acao === 'desativar' && !confirm('Desativar o acesso de ' + nome + '? A sessão atual será encerrada.')) return;
+    if (acao === 'excluir') {
+      if (!(await TI.confirmar({ titulo: 'Excluir conta?', texto: 'A conta de ' + nome + ' será apagada do banco de dados (login e ficha) e deixará de aparecer no painel. Isso não pode ser desfeito.', ok: 'Excluir', perigo: true }))) return;
+      b.disabled = true; const r = await Admin.excluir(id); b.disabled = false;
+      if (!r.ok) { ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro || 'Não foi possível excluir.')}</span></div>`; return; }
+      itens = itens.filter(x => x.id !== id); item.remove();
+      if (!lista.children.length) lista.innerHTML = '<p class="vazio">Nenhum cadastro nesta situação.</p>';
+      Tela.aviso('Conta excluída'); atualizarResumo(false); return;
+    }
+    if (acao === 'desativar' && !(await TI.confirmar({ titulo: 'Desativar acesso?', texto: 'O acesso de ' + nome + ' será desativado e a sessão atual encerrada.', ok: 'Desativar', perigo: true }))) return;
     await executar(id, acao, {}, b, ret);
   });
 

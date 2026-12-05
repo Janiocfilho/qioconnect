@@ -197,8 +197,8 @@
   /* ---- fala com o index (quando aberto dentro dele) ou age direto (quando aberto sozinho) ---- */
   const pedir = (acao, extra) => {
     if (window.parent !== window) { parent.postMessage(Object.assign({ cm: 'acao', acao }, extra || {}), '*'); return; }
-    if (acao === 'sair') location.href = 'login.html';
-    if (acao === 'ir') location.href = 'index.html';
+    if (acao === 'sair') location.href = '/login';
+    if (acao === 'ir') location.href = '/';
   };
 
   /* ---- controles ↔ preferências ---- */
@@ -256,7 +256,7 @@
   $('#btnRestaurar').addEventListener('click', () => abrirAlerta('Restaurar preferências?',
     'Tema, cor, tamanho do texto e demais ajustes voltarão ao padrão.', 'Restaurar',
     () => { Prefs.restaurar(); Tela.aviso('Preferências restauradas'); }, true));
-  $('#btnConta').addEventListener('click', () => { location.href = 'conta.html'; });
+  $('#btnConta').addEventListener('click', () => { location.href = '/conta'; });
   $('#btnSair').addEventListener('click', () => abrirAlerta('Sair da conta?', 'Você precisará entrar novamente para usar o sistema.', 'Sair', () => pedir('sair'), true));
 
   Tela.topo();

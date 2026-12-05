@@ -1,5 +1,6 @@
 {
   "outputDirectory": "public",
+  "cleanUrls": true,
   "regions": [
     "gru1"
   ],

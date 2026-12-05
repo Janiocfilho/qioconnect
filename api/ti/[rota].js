@@ -6,6 +6,7 @@ const ROTAS = {
   acao: require('../_ti/acao.js'),
   auditoria: require('../_ti/auditoria.js'),
   convites: require('../_ti/convites.js'),
+  excluir: require('../_ti/excluir.js'),
   exportar: require('../_ti/exportar.js'),
   ficha: require('../_ti/ficha.js'),
   limpeza: require('../_ti/limpeza.js'),

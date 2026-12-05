@@ -36,12 +36,20 @@ Front estático (HTML/CSS/JS, sem bundler) na Vercel + funções em `api/` (Node
 7. Deploy na Vercel (importar o repositório do GitHub). Para testar local use `vercel dev` (as rotas `/api` não rodam abrindo o HTML direto; `vercel.json` já aponta `outputDirectory` para `public`).
 
 ## Rotas (`api/`)
-`POST /api/cadastro` (com ou sem token: pessoa nova ou cadastro recusado sendo corrigido) · `POST /api/entrar` e `POST /api/recuperar` (públicas, sem token) · `GET|POST /api/vincular` (trocar senha) · `GET /api/ti/resumo|usuarios|ficha|auditoria|sessao` · `POST /api/ti/acao|permissoes|usuarios|convites|exportar|limpeza`.
-Todas recebem `Authorization: Bearer <idToken>` e respondem `{ ok, dados }`. Rotas `/api/ti/*` exigem claim `perfil=ti` e conferem o Firestore. Acrescentei `sessao` e `exportar` à tabela do projeto (o painel precisa delas).
+`POST /api/cadastro` (com ou sem token: pessoa nova ou cadastro recusado sendo corrigido) · `POST /api/entrar` e `POST /api/recuperar` (públicas, sem token) · `GET|POST /api/vincular` (trocar senha) · `GET /api/ti/resumo|usuarios|ficha|auditoria|sessao` · `POST /api/ti/acao|permissoes|usuarios|convites|exportar|excluir|limpeza`.
+Todas recebem `Authorization: Bearer <idToken>` e respondem `{ ok, dados }`. Rotas `/api/ti/*` exigem claim `perfil=ti` e conferem o Firestore. `excluir` apaga a conta de vez (Auth + `usuarios` + `fichas`, ajusta contadores e deixa só nome/situação em `auditoria`); não vale para a própria conta nem para perfil TI. Acrescentei `sessao` e `exportar` à tabela do projeto (o painel precisa delas).
 Manutenção: `POST /api/ti/limpeza` apaga contas anônimas antigas (sobras do sistema anterior) sem cadastro e inativas há 30+ dias, além de registros vencidos de limite de tentativas (repita com o `proximo` retornado até acabar). `npm run semear:recalcular` refaz os contadores se saírem do lugar.
 
 ## Ferramentas por claim
 As ferramentas atuais rodam só no navegador, então hoje a claim `ferramentas` apenas esconde itens do menu. Para uma rota de servidor de uma ferramenta, use `rota({ metodos:['POST'], ferramenta:'filtro' }, ...)` em `api/_lib/admin.js`: ela exige o claim no servidor.
+
+## Desempenho e carregamento
+- Os scripts do Firebase (app + auth) carregam com `defer`; o **Firestore é baixado só onde é usado** (`fb.firestore()` em `firebase.js`). A tela de entrada e o cadastro não o carregam no início. O App Check não é mais carregado por padrão: para usá-lo, preencha `APP_CHECK_SITE_KEY` e acrescente `firebase-app-check-compat.js` nas páginas.
+- A fonte Inter e os scripts não bloqueiam mais a primeira pintura.
+- `index.html` fica coberto por uma tela de carregamento (`html.verificando`) até a sessão ser confirmada: nenhum menu, nome ou e-mail aparece antes do login. Nome e permissões da última visita ficam guardados no aparelho (`cm_nome_<uid>`) e são conferidos com o servidor em segundo plano; se a TI desativar ou mudar o acesso, a tela se ajusta (ou volta ao login).
+- `/api/entrar` consulta limites e conta em paralelo e já devolve o nome; logo após entrar o token novo não é renovado de novo.
+- Ferramentas de PDF/Excel baixam as bibliotecas (cdnjs) em segundo plano ao abrir a tela, e o `index` pré-busca as páginas das ferramentas.
+- `vercel.json` define cache curto para CSS/JS (5 min + revalidação em segundo plano) e 1 dia para imagens.
 
 ## Cuidados
 - Desativar usa `disabled` + `revokeRefreshTokens`: a pessoa é desconectada e não consegue entrar até ser reativada. Os dados e a senha são mantidos.
