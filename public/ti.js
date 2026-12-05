@@ -8,6 +8,7 @@ window.TI = (function () {
   const visual = id => FERR_VISUAL[id] || ['fa-toolbox', 'ic-cinza'];
   const PERFIS = { usuario: 'Usuário', ti: 'TI' };
   const VINCULOS = ['Estatutário', 'REDA', 'CLT', 'Cargo comissionado', 'Cedido', 'Terceirizado', 'Cooperado', 'Residente', 'Estagiário', 'Voluntário'];
+  let MEU_UID = '';
   let FERRAMENTAS = FERR_PADRAO.map(([id, nome]) => ({ id, nome }));
   const PRESET = { usuario: ['filtro', 'indicador', 'acessos'], ti: FERR_PADRAO.map(f => f[0]) };
   const aviso = (tipo, icone, msg) => `<div class="alerta ${tipo}"><i class="fa-solid ${icone}"></i><span>${msg}</span></div>`;
@@ -18,7 +19,7 @@ window.TI = (function () {
     /* coleção "ferramentas" (leitura liberada a quem está logado); se falhar, usa a lista embutida */
     async ferramentas() {
       try {
-        const s = await fb.db.collection('ferramentas').orderBy('ordem').get();
+        const s = await (await fb.firestore()).collection('ferramentas').orderBy('ordem').get();
         const l = s.docs.filter(d => d.data().ativa !== false).map(d => ({ id: d.id, nome: d.data().nome }));
         if (l.length) { FERRAMENTAS = l; return { ok: true, dados: l }; }
       } catch (e) { /* usa a lista embutida */ }
@@ -158,7 +159,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
         <div class="grupo"><label class="ti-linha livre"><input id="tiMotivo" class="ti-in" maxlength="200" placeholder="Fica no registro de auditoria" aria-label="Motivo da alteração" autocomplete="off"></label></div>
         <div class="ti-ret" id="tiRet"></div>
         <div class="ti-acoes"><button class="btn principal" id="tiSalvar" type="button"><i class="fa-solid fa-floppy-disk"></i> Salvar permissões</button></div>
-        ${u.perfil === 'ti' ? '' : '<div class="grupo ti-perigo"><button type="button" class="ti-linha" id="tiExcluir"><i class="fa-solid fa-trash"></i><span>Excluir conta</span></button></div>'}`;
+        ${u.id === MEU_UID ? '' : '<div class="grupo ti-perigo"><button type="button" class="ti-linha" id="tiExcluir"><i class="fa-solid fa-trash"></i><span>Excluir conta</span></button></div>'}`;
 
       $('#tiPerfil').addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
@@ -180,7 +181,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
       const ex = $('#tiExcluir');
       if (ex) ex.addEventListener('click', async () => {
         if (!(await confirmar({ titulo: 'Excluir conta?', texto: 'A conta de ' + u.nome + ' será apagada do banco de dados e deixará de aparecer no painel. Isso não pode ser desfeito.', ok: 'Excluir', perigo: true }))) return;
-        ex.disabled = true; const r = await API.excluir(u.id); ex.disabled = false;
+        ex.disabled = true; ex.querySelector('span').textContent = 'Excluindo…'; const r = await API.excluir(u.id); ex.disabled = false; ex.querySelector('span').textContent = 'Excluir conta';
         if (!r.ok) { $('#tiRet').innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro || 'Não foi possível excluir.')); return; }
         Tela.aviso('Conta excluída'); sel = null; $('#tiEd').innerHTML = vazioEditor(); await carregar(); if (recarregar) recarregar();
       });
@@ -258,6 +259,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const s = await API.sessao();
     if (!s.ok || s.dados.perfil !== 'ti') return bloquear(s);   /* nega por padrão */
+    MEU_UID = s.dados.uid || '';
     API.ferramentas();
     const pag = document.querySelector('.pagina'), cad = pag.querySelector('section.cartao');
     const abas = document.createElement('div'); abas.className = 'segmento ti-abas'; abas.setAttribute('role', 'group');
@@ -269,5 +271,5 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
     abas.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; }); if (per && !painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); } });
     return true;
   }
-  return { iniciar, API, confirmar };
+  return { iniciar, API, confirmar, uid: () => MEU_UID };
 })();

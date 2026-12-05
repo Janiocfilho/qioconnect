@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (u.status === 'ativo') a.push(btn('desativar', 'fa-user-slash', 'Desativar'));
     if (u.status === 'desativado') a.push(btn('reativar', 'fa-user-check', 'Reativar', true));
     a.push(btn('exportar', 'fa-file-excel', 'Exportar ficha'));
-    if (u.perfil !== 'ti') a.push(btn('excluir', 'fa-trash', 'Excluir conta', false, true));
+    if (u.id !== TI.uid()) a.push(btn('excluir', 'fa-trash', 'Excluir conta', false, true));
     return a.join('');
   }
 
@@ -175,8 +175,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (acao === 'excluir') {
       if (!(await TI.confirmar({ titulo: 'Excluir conta?', texto: 'A conta de ' + nome + ' será apagada do banco de dados (login e ficha) e deixará de aparecer no painel. Isso não pode ser desfeito.', ok: 'Excluir', perigo: true }))) return;
-      b.disabled = true; const r = await Admin.excluir(id); b.disabled = false;
-      if (!r.ok) { ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro || 'Não foi possível excluir.')}</span></div>`; return; }
+      const rot = b.innerHTML; b.disabled = true; b.innerHTML = '<i class="fa-solid fa-trash"></i> Excluindo…'; const r = await Admin.excluir(id); b.disabled = false; b.innerHTML = rot;
+      if (!r.ok) { Tela.aviso(r.dados.erro || 'Não foi possível excluir'); ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro || 'Não foi possível excluir.')}</span></div>`; return; }
       itens = itens.filter(x => x.id !== id); item.remove();
       if (!lista.children.length) lista.innerHTML = '<p class="vazio">Nenhum cadastro nesta situação.</p>';
       Tela.aviso('Conta excluída'); atualizarResumo(false); return;
@@ -227,8 +227,12 @@ document.addEventListener('DOMContentLoaded', function () {
   Tela.topo();
   (async function iniciar() {
     if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é carregado */
-    const u = await Admin.unidades();
-    if (u.ok) u.dados.forEach(x => unidades[x.id] = x.nome);
+    /* nada espera as unidades (baixam o SDK do Firestore): lista e contadores saem na hora, os nomes das unidades entram depois */
+    Admin.unidades().then(u => {
+      if (!u.ok) return;
+      u.dados.forEach(x => unidades[x.id] = x.nome);
+      if (itens.length && !lista.querySelector('.item.aberto')) lista.innerHTML = itens.map(linha).join('');
+    });
     await Promise.all([atualizarResumo(false), carregar()]);
     setInterval(() => { if (!document.hidden) atualizarResumo(true); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarResumo(true); });
