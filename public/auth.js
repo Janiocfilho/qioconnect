@@ -31,17 +31,27 @@ window.Auth = (function () {
     const u = fb.auth.currentUser, t = await u.getIdTokenResult(!!forcar), c = t.claims;
     return { uid: u.uid, status: c.status || '', perfil: c.perfil || '', ferramentas: Array.isArray(c.ferramentas) ? c.ferramentas : [], email: u.email || '', foto: u.photoURL || '', nomeAuth: u.displayName || '' };
   }
-  async function resultado() {
-    const s = await situacao(true);
+  /* forcar = true só quando as claims acabaram de mudar no servidor (ex.: cadastro reenviado).
+     Logo após entrar por CPF/senha o token já é novo e traz as claims, então não precisa de outra ida ao servidor. */
+  async function resultado(forcar) {
+    const s = await situacao(!!forcar);
     if (s.status === 'ativo') return { ok: true, situacao: s };
     if (s.status === 'pendente') return { ok: false, pendente: true, uid: s.uid, erro: 'Seu cadastro está aguardando a liberação pela TI. Volte mais tarde.' };
     if (s.status === 'recusado') {
-      let motivo = ''; try { const d = await fb.db.collection('usuarios').doc(s.uid).get(); motivo = d.exists ? (d.data().motivoRecusa || '') : ''; } catch (e) { /* sem motivo */ }
+      let motivo = ''; try { const d = await (await fb.firestore()).collection('usuarios').doc(s.uid).get(); motivo = d.exists ? (d.data().motivoRecusa || '') : ''; } catch (e) { /* sem motivo */ }
       return { ok: false, recusado: true, uid: s.uid, erro: 'Seu cadastro foi recusado' + (motivo ? ': ' + motivo : '.') + ' Você pode corrigir e enviar de novo.' };
     }
     if (s.status === 'desativado') return { ok: false, uid: s.uid, erro: 'Seu acesso está desativado. Procure a TI.' };
     return { ok: false, semCadastro: true, uid: s.uid, erro: 'Não encontramos um cadastro para esta conta. Faça o seu cadastro.' };
   }
+
+  /* nome de exibição guardado no aparelho (por uid): o início abre já com o nome, sem esperar o Firestore.
+     É só conveniência de tela; a fonte da verdade continua no servidor e é atualizada em segundo plano. */
+  A.guardarNome = (uid, nome) => { try { if (uid && nome) localStorage.setItem('cm_nome_' + uid, String(nome).slice(0, 120)); } catch (e) { /* sem armazenamento */ } };
+  A.nomeGuardado = uid => { try { return (uid && localStorage.getItem('cm_nome_' + uid)) || ''; } catch (e) { return ''; } };
+  /* dica de que há sessão neste aparelho (o Firebase só responde depois de carregar): evita mostrar o formulário de entrada para quem já está logado */
+  A.marcarSessao = sim => { try { sim ? localStorage.setItem('cm_sessao', '1') : localStorage.removeItem('cm_sessao'); } catch (e) { /* segue */ } };
+  A.esquecerNome = uid => { try { if (uid) localStorage.removeItem('cm_nome_' + uid); } catch (e) { /* segue */ } };
 
   A.firebase = {
     situacao: async forcar => { await pronto(); return fb.auth.currentUser ? situacao(forcar) : null; },
@@ -52,7 +62,8 @@ window.Auth = (function () {
         const r = await Api.publico('entrar', { cpf: String(d.cpf).replace(/\D/g, ''), senha: d.senha });
         if (!r.ok) return { ok: false, erro: r.dados.erro || 'Não foi possível entrar.' };
         await fb.auth.signInWithCustomToken(r.dados.token);
-        return await resultado();
+        A.guardarNome(fb.auth.currentUser.uid, r.dados.nome); A.marcarSessao(true);
+        return await resultado(false);
       } catch (e) { return { ok: false, erro: traduzir(e) }; }
     },
     async recuperarSenha(cpf) {
@@ -84,19 +95,23 @@ window.Auth = (function () {
       return { ok: true, status };
     },
     async sair() {
+      A.marcarSessao(false);
       try { if (window.fb && fb.configurado) { await fb.pronto; if (fb.auth.currentUser) await fb.auth.signOut(); } } catch (e) { /* segue */ }
       return { ok: true };
     },
-    /* lista pública de unidades (Firestore); se falhar, usa a lista embutida */
+    /* lista de unidades: responde na hora (última lista salva ou a embutida) e atualiza pelo Firestore em segundo plano */
     async unidades() {
-      try {
-        if (window.fb && fb.configurado) {
-          const s = await fb.db.collection('unidades').get();
-          const l = s.docs.map(d => ({ id: d.id, nome: d.data().nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-          if (l.length) return { ok: true, dados: l };
-        }
-      } catch (e) { /* usa a lista local */ }
-      return { ok: true, dados: UNIDADES };
+      let l = null;
+      try { l = JSON.parse(localStorage.getItem('cm_unidades') || 'null'); } catch (e) { /* sem cache */ }
+      if (!Array.isArray(l) || !l.length) l = UNIDADES;
+      if (window.fb && fb.configurado) (async () => {
+        try {
+          const s = await (await fb.firestore()).collection('unidades').get();
+          const n = s.docs.map(d => ({ id: d.id, nome: d.data().nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+          if (n.length) localStorage.setItem('cm_unidades', JSON.stringify(n));
+        } catch (e) { /* fica com a lista atual */ }
+      })();
+      return { ok: true, dados: l };
     }
   };
   const UNIDADES = [{"id":"hgrs","nome":"Hospital Geral Roberto Santos – HGRS"},{"id":"hge","nome":"Hospital Geral do Estado – HGE"},{"id":"hgesf","nome":"Hospital Geral Ernesto Simões Filho – HGESF"},{"id":"cican","nome":"Centro Estadual de Oncologia da Bahia – CICAN"},{"id":"hgc","nome":"Hospital Geral de Camaçari – HGC"},{"id":"ue-mae-hilda","nome":"Unidade de Emergência do Curuzu (Mãe Hilda)"},{"id":"ue-cajazeiras","nome":"Unidade de Emergência de Cajazeiras VIII (Prof. Hosannah)"},{"id":"ue-piraja","nome":"Unidade de Emergência de Pirajá (Gercino Coelho)"},{"id":"hpjm","nome":"Hospital Psiquiátrico Juliano Moreira – HPJM"},{"id":"heml","nome":"Hospital Especializado Mário Leal – HEML"},{"id":"mtb","nome":"Maternidade Tsylla Balbino - MTB"},{"id":"mas","nome":"Maternidade Albert Sabin – MAS"},{"id":"cepred","nome":"Centro de Prevenção e Reabilitação do Portador de Deficiência – CEPRED"},{"id":"creasi","nome":"Centro de Referência Estadual de Atenção a Saúde do Idoso – CREASI"},{"id":"cedeba","nome":"Centro Estadual Especializado em Diagnóstico, Assistência e Pesquisa – CEDEBA"},{"id":"cesat","nome":"Centro de Estudos de Saúde do Trabalhador – CESAT"},{"id":"heom","nome":"Hospital Especializado Octavio Mangabeira – HEOM"},{"id":"hgmf","nome":"Hospital Geral Menandro de Faria – HGMF"},{"id":"cedap","nome":"Centro Estadual Especializado em Diagnóstico, Assistência e Pesquisa – CEDAP"},{"id":"iperba","nome":"Instituto de Perinatologia da Bahia – IPERBA"},{"id":"ciave","nome":"Centro de Informações Antiveneno – CIAVE"},{"id":"mjbc","nome":"Maternidade João Batista Caribé – MJBC"}];

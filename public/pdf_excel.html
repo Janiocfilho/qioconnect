@@ -2,16 +2,20 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Relatório MP</title>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="icons.css">
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="tema.css">
 <script src="tema.js"></script>
 <script src="lib.js"></script>
+<script>preaquecerLibs([LIBS.pdf, LIBS.excel], [LIBS.pdfWorker]);</script>
 </head>
 <body class="t-pdf">
 <div class="pagina">
@@ -163,21 +167,30 @@ document.addEventListener('DOMContentLoaded', () => {
         return esp.includes("pediat") || esp.includes("ped");
     }
 
-    async function converterUrlParaBase64(url) {
-        try {
-            const resposta = await fetch(url);
-            const blob = await resposta.blob();
-            return new Promise((resolve, reject) => {
-                const leitor = new FileReader();
-                leitor.onloadend = () => resolve(leitor.result);
-                leitor.onerror = reject;
-                leitor.readAsDataURL(blob);
-            });
-        } catch (err) {
-            console.error("Erro ao converter URL para Base64:", err);
-            return null;
-        }
+    const logosEmCache = {};
+    function converterUrlParaBase64(url) {
+        /* guarda o resultado: o logo é baixado uma vez (aquecido ao abrir a tela) e não de novo a cada relatório */
+        if (logosEmCache[url]) return logosEmCache[url];
+        const p = (async () => {
+            try {
+                const resposta = await fetch(url);
+                const blob = await resposta.blob();
+                return await new Promise((resolve, reject) => {
+                    const leitor = new FileReader();
+                    leitor.onloadend = () => resolve(leitor.result);
+                    leitor.onerror = reject;
+                    leitor.readAsDataURL(blob);
+                });
+            } catch (err) {
+                console.error("Erro ao converter URL para Base64:", err);
+                return null;
+            }
+        })();
+        logosEmCache[url] = p;
+        p.then(r => { if (!r) delete logosEmCache[url]; });
+        return p;
     }
+    (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => { const l = CONFIG_UNIDADES["ue-mae-hilda"].logo; if (l) converterUrlParaBase64(l); });
 
     function baixarArquivo(buffer, filename) {
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

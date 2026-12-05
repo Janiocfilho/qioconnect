@@ -2,21 +2,25 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Entrar — Contas Médicas</title>
+<title>Entrar — QIO Connect</title>
+<meta name="theme-color" content="#F2F2F7">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="icons.css">
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
 <script src="tema.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
-<script src="firebase.js"></script>
-<script src="auth.js"></script>
+<style>html.verificando .auth-cartao{visibility:hidden}</style>
+<script>try{if(localStorage.getItem('cm_sessao')==='1'){document.documentElement.classList.add('verificando');setTimeout(function(){document.documentElement.classList.remove('verificando')},4000)}}catch(e){}</script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="firebase.js"></script>
+<script defer src="auth.js"></script>
 </head>
 <body>
 <main class="auth-pagina">
@@ -30,7 +34,8 @@
     <form id="formCpf" novalidate>
       <div class="grupos um"><section class="grupo-bloco"><div class="grupo">
         <div class="linha"><label for="cpf">CPF</label><div class="linha-valor"><input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" maxlength="14" required></div><div class="msg-erro" id="cpf-erro" role="alert"></div></div>
-        <script>document.write(Auth.htmlSenha('senha', 'Senha', 'current-password'))</script>
+        <div class="linha"><label for="senha">Senha</label><div class="linha-valor"><input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required>
+          <button type="button" class="ver-senha" data-alvo="senha" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div><div class="msg-erro" id="senha-erro" role="alert"></div></div>
       </div></section></div>
       <div class="auth-acoes"><button class="btn principal" type="submit" id="entrarCpf">Entrar</button></div>
       <p class="auth-link"><button type="button" class="link-botao" id="esqueci">Esqueci minha senha</button></p>
@@ -41,15 +46,18 @@
   </section>
 </main>
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
   const $ = id => document.getElementById(id), A = Auth, F = A.firebase, form = $('formCpf'), cpf = $('cpf'), senha = $('senha');
   A.ativarVerSenha(document); A.aplicarMascara(cpf, 'cpf'); A.limparAoDigitar(form);
-  if (!window.fb || !fb.configurado) A.alerta('erro', 'Firebase não configurado. Preencha o arquivo firebase.js.');
-  else A.firebase.situacao(false).then(s => { if (s && s.status === 'ativo') location.replace('index.html'); }).catch(() => {});   /* já está logado */
+  const revelar = () => document.documentElement.classList.remove('verificando');
+  if (!window.fb || !fb.configurado) { revelar(); A.alerta('erro', 'Firebase não configurado. Preencha o arquivo firebase.js.'); }
+  else A.firebase.situacao(false).then(s => {          /* já está logado? */
+    if (s && s.status === 'ativo') location.replace('index.html'); else { A.marcarSessao(false); revelar(); }
+  }).catch(revelar);
 
   function tratar(r, botao) {
+    if (r.ok) { location.replace('index.html'); return; }      /* mantém o botão "Entrando..." até a página trocar: nada pisca */
     if (botao) A.ocupado(botao, false);
-    if (r.ok) { location.replace('index.html'); return; }
     $('linkRecusado').hidden = !r.recusado;
     A.alerta(r.pendente ? 'aviso' : 'erro', r.erro || 'Não foi possível entrar. Tente novamente.');
   }
@@ -70,7 +78,7 @@
     const r = await F.recuperarSenha(cpf.value);
     A.alerta(r.ok ? 'ok' : 'erro', r.ok ? 'Se o CPF estiver cadastrado, enviamos um link para o e-mail do cadastro. Use-o para criar uma nova senha.' : r.erro);
   });
-})();
+});
 </script>
 </body>
 </html>

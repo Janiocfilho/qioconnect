@@ -7,14 +7,17 @@ const { dig, cpfValido } = require('./_lib/validar');
 module.exports = rota({ metodos: ['POST'], publica: true }, async (ctx, req) => {
   const c = corpoDe(req), cpf = dig(c.cpf), senha = typeof c.senha === 'string' ? c.senha : '';
   if (!cpfValido(cpf) || !senha || senha.length > 200) throw new ErroHttp(400, 'Informe o CPF e a senha.');
-  await limitarChave('ip|' + ipDe(req), 'entrar', 60, 15 * 60e3);
   const h = hmac(cpf);
-  await limitarChave('cpf|' + h, 'entrar', 8, 15 * 60e3);               /* trava força bruta por CPF */
+  /* limites (por IP e por CPF, este trava força bruta) e busca da conta rodam juntos: três idas ao Firestore em paralelo, não em fila */
+  const [, , q] = await Promise.all([
+    limitarChave('ip|' + ipDe(req), 'entrar', 60, 15 * 60e3),
+    limitarChave('cpf|' + h, 'entrar', 8, 15 * 60e3),
+    db().collection('usuarios').where('cpfHash', '==', h).limit(1).get()
+  ]);
 
   const falha = new ErroHttp(401, 'CPF ou senha incorretos.');
-  const q = await db().collection('usuarios').where('cpfHash', '==', h).limit(1).get();
   if (q.empty) throw falha;
-  const uid = q.docs[0].id;
+  const uid = q.docs[0].id, nome = String(q.docs[0].data().nome || '').slice(0, 120);
   let u; try { u = await auth().getUser(uid); } catch (e) { throw falha; }
   if (u.disabled || !u.email || !temSenha(u)) throw falha;
 
@@ -25,5 +28,5 @@ module.exports = rota({ metodos: ['POST'], publica: true }, async (ctx, req) => 
     console.error('[entrar] Identity Toolkit:', r.erro);
     throw new ErroHttp(502, 'Não foi possível entrar agora. Tente novamente em instantes.');
   }
-  return { token: await auth().createCustomToken(uid) };
+  return { token: await auth().createCustomToken(uid), nome };
 });

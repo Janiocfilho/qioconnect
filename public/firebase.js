@@ -1,6 +1,8 @@
 /* firebase.js — SDK web (CDN, versão "compat") + chamadas à API da Vercel.
-   Carregue DEPOIS dos scripts gstatic (firebase-app-compat, firebase-auth-compat, firebase-firestore-compat, firebase-app-check-compat).
-   Expõe: window.fb = { configurado, auth, db, pronto }  e  window.Api = { get, post, chamar }.
+   Carregue DEPOIS de firebase-app-compat e firebase-auth-compat (todos com `defer`, para não bloquear a tela).
+   O Firestore é carregado sob demanda: fb.firestore() devolve uma Promise com o banco (baixa o SDK só se ainda não estiver na página).
+   Para ativar o App Check, preencha APP_CHECK_SITE_KEY e acrescente firebase-app-check-compat.js nas páginas.
+   Expõe: window.fb = { configurado, auth, firestore(), pronto }  e  window.Api = { get, post, chamar, publico }.
    PREENCHA a configuração abaixo (Firebase Console > Configurações do projeto > Seus apps > Web). Esses valores são públicos. */
 (function () {
   var FIREBASE_CONFIG = {
@@ -20,8 +22,8 @@
   }
 
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-  var auth = firebase.auth(), db = firebase.firestore();
-  if (APP_CHECK_SITE_KEY) { try { firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); } catch (e) { /* segue sem */ } }
+  var auth = firebase.auth();
+  if (APP_CHECK_SITE_KEY && firebase.appCheck) { try { firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); } catch (e) { /* segue sem */ } }
 
   /* resolve quando o Firebase já leu a sessão guardada no aparelho */
   var pronto = new Promise(function (ok) { var off = auth.onAuthStateChanged(function () { off(); ok(); }); });
@@ -62,6 +64,21 @@
     return { ok: false, dados: { erro: 'Resposta inesperada do servidor (' + r.status + ').', http: r.status } };
   }
 
-  window.fb = { configurado: true, auth: auth, db: db, pronto: pronto };
+  /* Firestore sob demanda: só baixa o SDK (a parte mais pesada) nas telas que realmente leem o banco */
+  var dbPromessa = null;
+  function firestore() {
+    if (dbPromessa) return dbPromessa;
+    dbPromessa = new Promise(function (ok, erro) {
+      function pronto() { try { ok(firebase.firestore()); } catch (e) { dbPromessa = null; erro(e); } }
+      if (firebase.firestore) return pronto();
+      var s = document.createElement('script');
+      s.src = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js';
+      s.onload = pronto; s.onerror = function () { dbPromessa = null; erro(new Error('firestore')); };
+      document.head.appendChild(s);
+    });
+    return dbPromessa;
+  }
+
+  window.fb = { configurado: true, auth: auth, firestore: firestore, pronto: pronto };
   window.Api = { chamar: chamar, publico: publico, get: function (r, q) { return chamar('GET', r, null, q); }, post: function (r, c) { return chamar('POST', r, c || {}); } };
 })();

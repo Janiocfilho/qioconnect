@@ -1,20 +1,23 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="verificando">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Contas Médicas</title>
+<title>QIO Connect</title>
+<meta name="theme-color" content="#F2F2F7">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
 <script src="tema.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
-<script src="firebase.js"></script>
-<script src="auth.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script defer src="firebase.js"></script>
+<script defer src="auth.js"></script>
 <style>
 :root{
 --primaria:#125D3A;--primaria-escura:#0B4028;--primaria-suave:rgba(18,93,58,.12);
@@ -139,10 +142,33 @@ input,textarea{-webkit-user-select:text;user-select:text;}
 :focus-visible{outline:2px solid var(--primaria);outline-offset:2px;}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
 @media (max-width:860px){.barra-lateral{width:220px}.home{padding:24px 20px 40px}}
+
+/* ---- verificação da sessão: nada do sistema aparece até o login ser confirmado ---- */
+#splash{display:none}
+html.verificando .container-app,html.verificando .modal-unidades{display:none!important}
+html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;}
+#splash .logo-qio{width:168px;}
+.splash-barra{width:132px;height:3px;border-radius:3px;background:rgba(60,60,67,.14);overflow:hidden;}
+.splash-barra::after{content:"";display:block;width:42%;height:100%;border-radius:3px;background:linear-gradient(90deg,#1FA971,#2F80D8);animation:splash 1.1s cubic-bezier(.4,0,.2,1) infinite;}
+@keyframes splash{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+.splash-aviso{display:none;max-width:320px;text-align:center;font-size:.86rem;line-height:1.45;color:var(--texto-suave);}
+.splash-aviso button{margin-top:12px;padding:9px 20px;font-size:.86rem;font-weight:600;color:#fff;background:var(--primaria);border-radius:999px;}
+#splash.demora .splash-aviso{display:block;}
+#splash.demora .splash-barra{display:none;}
+/* ---- telas (iframes) carregando: indicador no lugar do branco ---- */
+.tela.carregando iframe{visibility:hidden;}
+.tela.carregando::after{content:"";position:absolute;top:50%;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border:2.5px solid var(--preenchimento-forte);border-top-color:var(--primaria);border-radius:50%;animation:girar-tela .75s linear infinite;}
+@keyframes girar-tela{to{transform:rotate(360deg)}}
+.avatar-usuario i{font-size:1rem;}
 </style>
 <link rel="stylesheet" href="tema.css">
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite">
+<div class="logo-qio" role="img" aria-label="QIO Connect"></div>
+<div class="splash-barra" aria-hidden="true"></div>
+<div class="splash-aviso"><span>Está demorando mais que o normal para conectar.</span><br><button type="button" id="splashTentar">Tentar novamente</button></div>
+</div>
 <div class="container-app">
 <aside class="barra-lateral">
 <div class="area-logo">
@@ -195,8 +221,8 @@ input,textarea{-webkit-user-select:text;user-select:text;}
 <div class="item-menu" data-tela="suporte"><div class="item-esquerda"><i class="fa-solid fa-life-ring"></i><span>Suporte</span></div></div>
 </nav>
 <div class="perfil" id="usuarioLogado">
-<div class="avatar-usuario" id="avatarUsuario" aria-hidden="true">U</div>
-<div class="info-usuario"><b id="nomeUsuario">Nome do usuário</b><span id="emailUsuario">email@exemplo.com</span></div>
+<div class="avatar-usuario" id="avatarUsuario" aria-hidden="true"></div>
+<div class="info-usuario"><b id="nomeUsuario"></b><span id="emailUsuario"></span></div>
 <button type="button" class="botao-sair" id="botaoSair" aria-label="Sair" title="Sair"><i class="fa-solid fa-right-from-bracket"></i></button>
 </div>
 </div>
@@ -206,7 +232,7 @@ input,textarea{-webkit-user-select:text;user-select:text;}
 <div class="tela ativa" id="home"><div class="home"><div class="home-miolo">
 <p class="home-data" id="homeData"></p>
 <h1 class="home-titulo">Início</h1>
-<p class="home-saudacao" id="homeSaudacao">Bem-vindo(a)</p>
+<p class="home-saudacao" id="homeSaudacao"></p>
 <div class="grupo-lista">
 <button type="button" class="linha-unidade" id="homeUnidade">
 <span class="ic medio ic-uni"><i class="fa-solid fa-hospital"></i></span>
@@ -280,7 +306,7 @@ function alternarModal(abrir){estado.modalAberto=abrir;elementos.modal.classList
 function selecionarUnidade(opcao){const unidade=obterUnidade(opcao.dataset);estado.unidade=unidade;atualizarUnidadeInterface(unidade);alternarModal(false);propagarUnidade();if(window.Prefs)Prefs.set({unidadeId:unidade.id});}
 function obterUrlComUnidade(iframe){if(!iframe.src)return"";const url=iframe.src.split("#")[0];return estado.unidade?`${url}#unidade=${encodeURIComponent(JSON.stringify(estado.unidade))}`:url;}
 function propagarUnidade(){elementos.iframes.forEach(iframe=>{if(iframe.dataset.src){iframe.dataset.unidadePendente="true";return;}const url=obterUrlComUnidade(iframe);if(url&&iframe.src!==url){iframe.src=url;}});}
-function prepararIframe(tela){const iframe=tela.querySelector("iframe");if(!iframe||!iframe.dataset.src)return;const base=iframe.dataset.src;iframe.removeAttribute("data-src");iframe.src=estado.unidade?`${base}#unidade=${encodeURIComponent(JSON.stringify(estado.unidade))}`:base;}
+function prepararIframe(tela){const iframe=tela.querySelector("iframe");if(!iframe||!iframe.dataset.src)return;const base=iframe.dataset.src;iframe.removeAttribute("data-src");tela.classList.add("carregando");const pronto=()=>tela.classList.remove("carregando");iframe.addEventListener("load",pronto,{once:true});setTimeout(pronto,15000);iframe.src=estado.unidade?`${base}#unidade=${encodeURIComponent(JSON.stringify(estado.unidade))}`:base;}
 function trocarTela(item){if(item.classList.contains("ativa"))return;const anterior=$(".tela.ativa");const nova=document.getElementById(item.dataset.tela);if(!nova)return;$(".item-menu.ativa")?.classList.remove("ativa");item.classList.add("ativa");estado.telaAtual=item.dataset.tela;if(window.Prefs)Prefs.set({ultimaTela:item.dataset.tela});prepararIframe(nova);anterior?.classList.remove("ativa");nova.classList.add("ativa");}
 function inicializarUnidade(){criarUnidades();const pf=window.Prefs?Prefs.get():{};const inicial=(pf.lembrarUnidade&&UNIDADES.find(([id])=>id===pf.unidadeId))||UNIDADES.find(([id])=>id===CONFIG.unidadeInicial)||UNIDADES[0];estado.unidade=obterUnidade({id:inicial[0],nome:inicial[1],tipo:inicial[2]});atualizarUnidadeInterface(estado.unidade);}
 function inicializarEventos(){elementos.botaoUnidade.addEventListener("click",()=>alternarModal(true));elementos.fechar.addEventListener("click",()=>alternarModal(false));elementos.modal.addEventListener("click",e=>{if(e.target===elementos.modal)alternarModal(false);});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&estado.modalAberto)alternarModal(false);});elementos.filtro.addEventListener("input",e=>filtrarUnidades(e.target.value));elementos.lista.addEventListener("click",e=>{const opcao=e.target.closest(".opcao-unidade");if(opcao)selecionarUnidade(opcao);});elementos.itensMenu.forEach(item=>item.addEventListener("click",()=>trocarTela(item)));elementos.iframes.forEach(iframe=>{iframe.addEventListener("load",()=>{if(estado.unidade&&!iframe.dataset.src){const url=obterUrlComUnidade(iframe);if(url&&iframe.src!==url)iframe.src=url;}});});}
@@ -291,8 +317,9 @@ const pf2=window.Prefs?Prefs.get():{};if(pf2.telaInicial==="ultima"&&pf2.ultimaT
 });
 </script>
 <script>
-/* Início, menu e sessão. Sem usuário ativo (Firebase Auth + claims) volta para login.html. */
-(function(){
+/* Início, menu e sessão. Sem usuário ativo (Firebase Auth + claims) volta para login.html.
+   A tela fica coberta pela "splash" (html.verificando) até a sessão ser confirmada: nunca aparece menu, nome ou e-mail antes disso. */
+document.addEventListener("DOMContentLoaded",function(){
 const $=s=>document.querySelector(s);
 const hora=new Date().getHours(), periodo=hora<12?"Bom dia":hora<18?"Boa tarde":"Boa noite";
 $("#homeData").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
@@ -300,34 +327,77 @@ const saudar=nome=>{$("#homeSaudacao").textContent=nome?periodo+", "+nome.split(
 saudar("");
 /* perfil "ti" mostra o Painel da TI; as demais ferramentas aparecem só se estiverem nas claims (conveniência de menu: a checagem real é no servidor). */
 const FERR_TELA={filtro:"filtro",indicador:"indicador",pdf:"pdf_excel","altas-pendentes":"altas-pendentes",acessos:"acessos"};
+const splash=$("#splash"), revelar=()=>document.documentElement.classList.remove("verificando");
+let nomeAtual="", chaveAtual="";
 window.mostrarUsuario=function(nome,email,foto,perfil,ferramentas){
+  nome=nome||"";
   document.querySelectorAll("[data-admin]").forEach(n=>{n.hidden=perfil!=="ti";});
   if(perfil!=="ti"&&Array.isArray(ferramentas))Object.keys(FERR_TELA).forEach(t=>{
     const ok=ferramentas.includes(FERR_TELA[t]);
     document.querySelectorAll('.item-menu[data-tela="'+t+'"],[data-ir="'+t+'"]').forEach(n=>{n.hidden=!ok;n.style.display=ok?"":"none";});
   });
-  $("#nomeUsuario").textContent=nome;
-  $("#emailUsuario").textContent=email||"";
-  const av=$("#avatarUsuario");
+  $("#nomeUsuario").textContent=nome||email||"";
+  $("#emailUsuario").textContent=nome?(email||""):"";
+  const av=$("#avatarUsuario"), ini=nome.split(" ").filter(Boolean).map(p=>p[0]).slice(0,2).join("").toUpperCase();
   if(foto){av.textContent="";av.style.background="url('"+foto+"') center/cover";}
-  else{av.style.background="";av.textContent=nome.split(" ").filter(Boolean).map(p=>p[0]).slice(0,2).join("").toUpperCase();}
+  else{av.style.background="";if(ini)av.textContent=ini;else av.innerHTML='<i class="fa-solid fa-user-check"></i>';}
   saudar(nome);
   if(window.Prefs)Prefs.definirUsuario({nome:nome,email:email||"",foto:foto||"",perfil:perfil||"",ferramentas:ferramentas||[]});
 };
 const irLogin=()=>location.replace("login.html");
 $("#botaoSair").addEventListener("click",async()=>{await Auth.firebase.sair();irLogin();});
-if(!window.fb||!fb.configurado){irLogin();return;}
+$("#splashTentar").addEventListener("click",()=>location.reload());
+/* conexão muito lenta ou bloqueada: avisa em vez de ficar parado */
+setTimeout(()=>{if(document.documentElement.classList.contains("verificando"))splash.classList.add("demora");},12000);
+if(!window.fb||!fb.configurado){if(window.Auth&&Auth.marcarSessao)Auth.marcarSessao(false);irLogin();return;}
+
+const com=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+const buscarNome=async u=>{try{const d=await (await fb.firestore()).collection("usuarios").doc(u.uid).get();return d.exists?(d.data().nome||""):"";}catch(e){return null;}};
+const chaveDe=(c,nome)=>JSON.stringify([c.perfil||"",c.ferramentas||[],nome]);
+const authFatal=e=>e&&/user-disabled|user-token-expired|invalid-user-token|user-not-found|id-token-revoked/.test(e.code||"");
+
 fb.auth.onAuthStateChanged(async u=>{
-  if(!u){irLogin();return;}
+  if(!u){Auth.marcarSessao(false);irLogin();return;}
+  /* 1) rápido: token já guardado no aparelho (renova sozinho se estiver vencido), nome guardado na última visita */
   let c;
-  try{c=(await u.getIdTokenResult(true)).claims;}catch(e){try{c=(await u.getIdTokenResult()).claims;}catch(e2){irLogin();return;}}
-  if(c.status!=="ativo"){irLogin();return;}
-  let nome=u.displayName||"";
-  try{const d=await fb.db.collection("usuarios").doc(u.uid).get();if(d.exists&&d.data().nome)nome=d.data().nome;}catch(e){}
-  window.mostrarUsuario(nome||"Usuário",u.email||"",u.photoURL||"",c.perfil||"usuario",c.ferramentas||[]);
+  try{c=(await u.getIdTokenResult()).claims;}catch(e){irLogin();return;}
+  if(c.status!=="ativo"){                       /* pode ser claim antiga: confirma no servidor antes de mandar para o login */
+    try{c=(await u.getIdTokenResult(true)).claims;}catch(e){irLogin();return;}
+    if(c.status!=="ativo"){irLogin();return;}
+  }
+  Auth.marcarSessao(true);
+  let nome=Auth.nomeGuardado(u.uid), buscado=null;
+  if(!nome){                                     /* primeira vez neste aparelho: espera o nome, mas no máximo 2,5 s */
+    nome=(await com(buscarNome(u),2500))||u.displayName||"";
+    if(nome)Auth.guardarNome(u.uid,nome);
+  }
+  nomeAtual=nome;chaveAtual=chaveDe(c,nome);
+  window.mostrarUsuario(nome,u.email||"",u.photoURL||"",c.perfil||"usuario",c.ferramentas||[]);
+  revelar();
+  agendarPrefetch();
+  /* 2) segundo plano: confirma com o servidor (desativado? permissões mudaram? nome mudou?) e só mexe na tela se algo mudou */
+  try{
+    const [t,n]=await Promise.all([u.getIdTokenResult(true),buscarNome(u)]);
+    const c2=t.claims;
+    if(c2.status!=="ativo"){Auth.marcarSessao(false);irLogin();return;}
+    const nome2=n===null?nomeAtual:(n||nomeAtual);
+    if(nome2&&nome2!==nomeAtual)Auth.guardarNome(u.uid,nome2);
+    const k=chaveDe(c2,nome2);
+    if(k!==chaveAtual){chaveAtual=k;nomeAtual=nome2;window.mostrarUsuario(nome2,u.email||"",u.photoURL||"",c2.perfil||"usuario",c2.ferramentas||[]);}
+  }catch(e){if(authFatal(e)){Auth.marcarSessao(false);irLogin();}}
 });
 /* renova o token de tempos em tempos: se a TI desativou o acesso, a sessão cai e volta para o login */
-setInterval(()=>{const u=fb.auth.currentUser;if(u)u.getIdToken(true).catch(()=>{});},300000);
+setInterval(()=>{const u=fb.auth.currentUser;if(u)u.getIdToken(true).catch(e=>{if(authFatal(e)){Auth.marcarSessao(false);irLogin();}});},300000);
+
+/* com a tela já aberta, aquece o que as ferramentas vão pedir (páginas, estilos): o primeiro clique abre quase na hora */
+function agendarPrefetch(){
+  const ir=()=>{
+    ["estilo.css","tema.css","lib.js"].concat([...document.querySelectorAll("iframe[data-src]")].map(f=>f.dataset.src)).forEach(h=>{
+      const l=document.createElement("link");l.rel="prefetch";l.href=h;document.head.appendChild(l);
+    });
+  };
+  (window.requestIdleCallback||(f=>setTimeout(f,1200)))(ir,{timeout:3000});
+}
 
 const grupo=$("#grupoFerramentas"), cab=grupo.querySelector(".grupo-cab");
 window.addEventListener("message",e=>{const d=e.data;if(!d||d.cm!=="acao")return;if(![...document.querySelectorAll("iframe")].some(f=>f.contentWindow===e.source))return;
@@ -347,7 +417,7 @@ const sync=()=>{$("#homeUnidadeNome").textContent=nome.textContent;$("#homeUnida
 new MutationObserver(sync).observe(document.querySelector(".info-espaco"),{childList:true,subtree:true,characterData:true});
 sync();
 $("#homeUnidade").addEventListener("click",()=>$("#botaoSeletorUnidade").click());
-})();
+});
 </script>
 </body>
 </html>

@@ -2,21 +2,22 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cadastro — Contas Médicas</title>
+<title>Cadastro — QIO Connect</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="icons.css">
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="tema.css">
 <script src="tema.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
-<script src="firebase.js"></script>
-<script src="auth.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="firebase.js"></script>
+<script defer src="auth.js"></script>
 </head>
 <body>
 <main class="auth-pagina">
@@ -36,7 +37,7 @@
 </main>
 
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
   const A = Auth, esc = A.esc;
   const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
   const VINCULOS = ['Estatutário','REDA','CLT','Cargo comissionado','Cedido','Terceirizado','Cooperado','Residente','Estagiário','Voluntário'];
@@ -234,7 +235,7 @@
     if (!r.ok) return A.alerta('erro', 'Não foi possível carregar a lista de unidades. Recarregue a página.');
     campos.unidade.insertAdjacentHTML('beforeend', r.dados.map(u => `<option value="${esc(u.id)}">${esc(u.nome)}</option>`).join(''));
   });
-})();
+});
 </script>
 </body>
 </html>

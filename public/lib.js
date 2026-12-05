@@ -20,6 +20,16 @@ window.carregarLib = (function () {
   };
 })();
 
+/* baixa as bibliotecas pesadas em segundo plano assim que a tela abre, para o processamento não esperar a internet.
+   urls: scripts (carregarLib) · extras: arquivos que só precisam estar no cache do navegador (ex.: worker do PDF). */
+window.preaquecerLibs = function (urls, extras) {
+  const ir = function () {
+    (urls || []).forEach(function (u) { window.carregarLib(u).catch(function () { /* tenta de novo quando for usar */ }); });
+    (extras || []).forEach(function (u) { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = u; document.head.appendChild(l); });
+  };
+  (window.requestIdleCallback || function (f) { setTimeout(f, 400); })(ir, { timeout: 2000 });
+};
+
 window.Tela = (function () {
   const $ = s => document.querySelector(s);
   const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
