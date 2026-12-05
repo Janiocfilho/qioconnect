@@ -23,7 +23,14 @@ const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.arg
   if (!existente.empty) {
     uid = existente.docs[0].id;
     try { await auth().updateUser(uid, { email, password: senha, disabled: false }); }
-    catch (e) { if (e.code === 'auth/email-already-exists') throw new Error('Esse e-mail já pertence a outra conta do Firebase Auth.'); throw e; }
+    catch (e) {
+      if (e.code === 'auth/email-already-exists') throw new Error('Esse e-mail já pertence a outra conta do Firebase Auth.');
+      /* cadastro antigo cuja conta no Auth já não existe (ex.: login anônimo apagado): recria a conta com o MESMO uid e reaproveita o cadastro */
+      if (e.code === 'auth/user-not-found') {
+        try { await auth().createUser({ uid, email, password: senha, displayName: arg('--nome') || 'TI' }); }
+        catch (e2) { if (e2.code === 'auth/email-already-exists') throw new Error('Esse e-mail já pertence a outra conta do Firebase Auth.'); throw e2; }
+      } else throw e;
+    }
   } else {
     try { uid = (await auth().createUser({ email, password: senha, displayName: arg('--nome') || 'TI' })).uid; }
     catch (e) { if (e.code === 'auth/email-already-exists') { uid = (await auth().getUserByEmail(email)).uid; await auth().updateUser(uid, { password: senha, disabled: false }); } else throw e; }
