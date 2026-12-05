@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suporte</title>
+<meta name="theme-color" content="#F2F2F7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+<style>
+.sup{max-width:860px}
+.contatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.contato{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;text-align:left;color:var(--texto);text-decoration:none;background:var(--superficie);border:0;border-radius:18px;box-shadow:var(--sombra);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.contato:hover{transform:translateY(-2px)}
+.contato:active{transform:scale(.97)}
+.contato .ic-sq{width:40px;height:40px;border-radius:10px}
+.contato .ic-sq i{font-size:1.4rem}
+.contato b{display:block;font-size:.98rem;font-weight:600}
+.contato small{display:block;margin-top:2px;font-size:.78rem;line-height:1.35;color:var(--texto-mudo);overflow-wrap:anywhere}
+
+/* formulário do chamado (linhas de lista) */
+.sup-linha select{max-width:60%;padding:12px 22px 12px 0;font-size:.95rem;text-align:right;text-align-last:right;color:var(--texto-opaco);background:transparent;border:0;outline:0;-webkit-appearance:none;appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3-3 3 3M3 7.5l3 3 3-3' fill='none' stroke='%238E8E93' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 0 center;background-size:12px}
+.sup-linha select:focus-visible{outline:2px solid var(--primaria);outline-offset:2px;border-radius:6px}
+.sup-area{display:block;width:100%;min-height:120px;padding:14px 16px;font-size:.95rem;line-height:1.45;color:var(--texto);background:transparent;border:0;outline:0;resize:vertical}
+.sup-area::placeholder{color:var(--texto-mudo)}
+.contador{padding:0 16px 10px;font-size:.72rem;text-align:right;color:var(--texto-mudo)}
+.contador.erro{color:var(--erro)}
+.msg-form{margin:0 16px 0;font-size:.8rem;color:var(--erro)}
+.msg-form:empty{display:none}
+.acoes-form{display:flex;gap:10px;margin-top:14px}
+.acoes-form .btn{flex:1;padding:14px 20px;font-size:1rem;border-radius:14px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.ok-chamado{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:14px;background:var(--g-verde-bg);color:var(--texto)}
+.ok-chamado>i{flex-shrink:0;margin-top:2px;font-size:1.6rem;color:var(--g-verde)}
+.ok-chamado b{display:block;font-size:1rem}
+.ok-chamado span{display:block;margin-top:2px;font-size:.86rem;color:var(--texto-opaco)}
+.ok-chamado code{font:600 .9rem ui-monospace,SFMono-Regular,Menlo,monospace;-webkit-user-select:text;user-select:text}
+.ok-chamado .btn{margin-top:10px;padding:8px 16px}
+
+/* perguntas frequentes */
+.faq-item{border-top:.5px solid rgba(60,60,67,.18)}
+.faq-item:first-child{border-top:0}
+.faq-q{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;font-size:.95rem;font-weight:500;line-height:1.3;text-align:left;color:var(--texto);background:transparent;border:0;cursor:pointer;transition:background-color .15s var(--ease)}
+.faq-q:hover{background:rgba(118,118,128,.07)}
+.faq-q span{flex:1}
+.faq-q i{flex-shrink:0;font-size:.85rem;color:#C7C7CC;transition:transform .3s var(--ease)}
+.faq-item.aberto .faq-q i{transform:rotate(90deg)}
+.faq-r{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--ease)}
+.faq-item.aberto .faq-r{grid-template-rows:1fr}
+.faq-r>div{min-height:0;overflow:hidden}
+.faq-r p{padding:0 16px 16px;font-size:.88rem;line-height:1.5;color:var(--texto-opaco)}
+.faq-r p b{font-weight:600;color:var(--texto)}
+.faq-vazio{padding:22px 16px;text-align:center;font-size:.9rem;color:var(--texto-mudo)}
+
+.diag-val{max-width:62%;overflow:hidden;font-size:.88rem;text-align:right;text-overflow:ellipsis;white-space:nowrap;-webkit-user-select:text;user-select:text}
+.ponto{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#34C759}
+.ponto.off{background:#FF3B30}
+
+html[data-tema=escuro] .faq-item,html[data-tema=escuro] .cfg-bloco+.cfg-linha{border-color:rgba(84,84,88,.6)}
+html[data-tema=escuro] .faq-q:hover{background:rgba(118,118,128,.16)}
+html[data-tema=escuro] .faq-q i{color:#636366}
+html[data-tema=escuro] .contato{background:#1C1C1E;box-shadow:0 0 0 .5px rgba(255,255,255,.07)}
+html[data-tema=escuro] .sup-linha select option{color:#000}
+</style>
+</head>
+<body class="t-sup">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Suporte</h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+  </header>
+
+  <div class="cfg sup">
+
+    <!-- ===== Fale com a gente ===== -->
+    <section class="cfg-sec entra" style="--i:1" aria-labelledby="tContato">
+      <h2 class="grupo-t" id="tContato">Fale com a gente</h2>
+      <div class="contatos" id="contatos">
+        <a class="contato" id="cEmail" href="#">
+          <span class="ic-sq ic-azul"><i class="fa-solid fa-mail"></i></span>
+          <span><b>E-mail</b><small id="cEmailTxt"></small></span>
+        </a>
+        <a class="contato" id="cZap" href="#" target="_blank" rel="noopener">
+          <span class="ic-sq ic-verde"><i class="fa-brands fa-whatsapp"></i></span>
+          <span><b>WhatsApp</b><small id="cZapTxt"></small></span>
+        </a>
+        <a class="contato" id="cTel" href="#">
+          <span class="ic-sq ic-laranja"><i class="fa-solid fa-phone"></i></span>
+          <span><b>Telefone</b><small id="cTelTxt"></small></span>
+        </a>
+      </div>
+      <p class="grupo-r" id="horario"></p>
+    </section>
+
+    <!-- ===== Abrir chamado ===== -->
+    <section class="cfg-sec entra" style="--i:2" aria-labelledby="tChamado">
+      <h2 class="grupo-t" id="tChamado">Abrir um chamado</h2>
+
+      <div class="ok-chamado" id="okChamado" role="status" hidden>
+        <i class="fa-solid fa-circle-check"></i>
+        <div><b>Chamado enviado</b><span>Protocolo <code id="okProto"></code>. Responderemos pelo e-mail da sua conta.</span>
+          <button type="button" class="btn" id="btnNovo">Abrir outro chamado</button></div>
+      </div>
+
+      <form id="form" novalidate>
+        <div class="grupo">
+          <label class="cfg-linha sup-linha" for="fAssunto">
+            <span class="ic-sq ic-roxo"><i class="fa-solid fa-tags"></i></span>
+            <span class="cfg-txt"><b>Assunto</b></span>
+            <select id="fAssunto">
+              <option>Dúvida de uso</option>
+              <option>Erro ou problema</option>
+              <option>Acesso ou permissão</option>
+              <option>Sugestão</option>
+              <option>Outro</option>
+            </select>
+          </label>
+          <label class="cfg-linha sup-linha" for="fFerr">
+            <span class="ic-sq ic-indigo"><i class="fa-solid fa-toolbox"></i></span>
+            <span class="cfg-txt"><b>Ferramenta</b></span>
+            <select id="fFerr">
+              <option>Não se aplica</option>
+              <option>Relatório MP</option>
+              <option>Atendimentos</option>
+              <option>Filtro Avançado</option>
+              <option>Altas Pendentes</option>
+              <option>Sistemas &amp; Acessos</option>
+              <option>Administração</option>
+              <option>Login / Cadastro</option>
+            </select>
+          </label>
+          <div class="cfg-bloco" style="padding:0">
+            <textarea class="sup-area" id="fMsg" maxlength="1500" rows="5" placeholder="Descreva o que aconteceu ou o que você precisa. Se for um erro, conte o que você estava fazendo e a mensagem que apareceu." aria-label="Descrição" aria-describedby="fCont"></textarea>
+            <div class="contador" id="fCont">0 / 1500</div>
+          </div>
+          <label class="cfg-linha" for="fDiag">
+            <span class="ic-sq ic-cinza"><i class="fa-solid fa-circle-info"></i></span>
+            <span class="cfg-txt"><b>Incluir informações do sistema</b><small>Versão, navegador e unidade. Ajuda a resolver mais rápido.</small></span>
+            <input type="checkbox" class="sw" id="fDiag" checked>
+          </label>
+        </div>
+        <p class="msg-form" id="fErro" role="alert"></p>
+        <div class="acoes-form">
+          <button type="submit" class="btn principal" id="fEnviar"><i class="fa-solid fa-send"></i> Enviar chamado</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===== Perguntas frequentes ===== -->
+    <section class="cfg-sec entra" style="--i:3" aria-labelledby="tFaq">
+      <h2 class="grupo-t" id="tFaq">Perguntas frequentes</h2>
+      <label class="busca-ios" style="margin-bottom:12px">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" id="faqBusca" placeholder="Buscar nas perguntas" aria-label="Buscar nas perguntas frequentes" autocomplete="off">
+      </label>
+      <div class="grupo" id="faq"></div>
+    </section>
+
+    <!-- ===== Diagnóstico ===== -->
+    <section class="cfg-sec entra" style="--i:4" aria-labelledby="tDiag">
+      <h2 class="grupo-t" id="tDiag">Informações do sistema</h2>
+      <div class="grupo">
+        <div id="diag"></div>
+        <button type="button" class="cfg-linha centro" id="btnCopiar" style="color:var(--primaria)"><i class="fa-solid fa-copy" style="margin-right:8px"></i>Copiar informações</button>
+      </div>
+      <p class="grupo-r">Se o suporte pedir, copie e cole estas informações na conversa.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s), esc = Tela.esc;
+
+  /* =====================================================================
+     CONFIGURAÇÃO DO SUPORTE — troque pelos canais reais da operação.
+     ===================================================================== */
+  const SUPORTE = {
+    versao: '1.0.0',
+    email: 'janiocfilho@gmail.com',
+    whatsapp: '5571999011749',               // DDI+DDD+número, só dígitos
+    whatsappExibir: '(71) 99901-1749',
+    telefone: '+55 (71) 99901-1749',
+    horario: 'Atendimento de segunda a sexta, das 8h às 18h.'
+  };
+
+  /* =====================================================================
+     INTEGRAÇÃO COM O FIREBASE (a fazer) — só este bloco precisa ser trocado.
+     enviarChamado(dados) → { ok: true, protocolo } | { ok: false, erro }
+     dados: { assunto, ferramenta, mensagem, usuario:{nome,email}, sistema? }
+     Sugestão: gravar em uma coleção "chamados" (Firestore) e disparar e-mail por Cloud Function.
+     Por ora devolve um protocolo de demonstração, sem enviar nada.
+     ===================================================================== */
+  const Suporte = {
+    async enviarChamado(dados) {
+      await new Promise(r => setTimeout(r, 700));
+      const n = String(Math.floor(Math.random() * 90000) + 10000);
+      return { ok: true, protocolo: 'CM-' + new Date().getFullYear() + '-' + n };
+    }
+  };
+
+  /* ---- canais de contato ---- */
+  $('#cEmail').href = 'mailto:' + SUPORTE.email + '?subject=' + encodeURIComponent('Suporte — Contas Médicas');
+  $('#cEmailTxt').textContent = SUPORTE.email;
+  $('#cZap').href = 'https://wa.me/' + SUPORTE.whatsapp;
+  $('#cZapTxt').textContent = SUPORTE.whatsappExibir;
+  $('#cTel').href = 'tel:+' + SUPORTE.telefone.replace(/\D/g, '');
+  $('#cTelTxt').textContent = SUPORTE.telefone;
+  $('#horario').textContent = SUPORTE.horario;
+
+  /* ---- informações do sistema ---- */
+  const navegador = () => {
+    const u = navigator.userAgent;
+    const m = u.match(/(Edg|OPR|Firefox|Chrome|Version)\/([\d.]+)/);
+    const nome = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Navegador';
+    return nome + (m ? ' ' + m[2].split('.')[0] : '');
+  };
+  const unidade = () => (Tela.unidade && Tela.unidade.nome) || '—';
+  const info = () => {
+    const p = Prefs.get(), u = Prefs.usuario() || {};
+    return [
+      ['Versão', SUPORTE.versao],
+      ['Usuário', u.email || u.nome || '—'],
+      ['Unidade', unidade()],
+      ['Navegador', navegador()],
+      ['Tela', window.screen.width + '×' + window.screen.height],
+      ['Tema', p.tema === 'auto' ? 'Automático (' + Prefs.efetivo() + ')' : p.tema],
+      ['Conexão', navigator.onLine ? 'Online' : 'Offline']
+    ];
+  };
+  const pintarDiag = () => {
+    $('#diag').innerHTML = info().map(([k, v]) =>
+      `<div class="cfg-linha"><span class="cfg-txt"><b>${esc(k)}</b></span><span class="diag-val">${k === 'Conexão' ? `<span class="ponto${navigator.onLine ? '' : ' off'}"></span>` : ''}${esc(v)}</span></div>`).join('');
+  };
+  const textoDiag = () => info().map(([k, v]) => k + ': ' + v).join('\n');
+  $('#btnCopiar').addEventListener('click', async () => {
+    const t = textoDiag();
+    try { await navigator.clipboard.writeText(t); }
+    catch (e) {
+      const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select();
+      try { document.execCommand('copy'); } catch (x) {} a.remove();
+    }
+    Tela.aviso('Informações copiadas');
+  });
+  pintarDiag();
+  Prefs.aoMudar(pintarDiag);
+  addEventListener('online', pintarDiag); addEventListener('offline', pintarDiag);
+  addEventListener('hashchange', pintarDiag);
+
+  /* ---- chamado ---- */
+  const msg = $('#fMsg'), cont = $('#fCont'), erro = $('#fErro'), btn = $('#fEnviar');
+  msg.addEventListener('input', () => { cont.textContent = msg.value.length + ' / 1500'; cont.classList.remove('erro'); erro.textContent = ''; });
+  $('#form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const texto = msg.value.trim();
+    if (texto.length < 10) { erro.textContent = 'Descreva com pelo menos 10 caracteres.'; cont.classList.add('erro'); msg.focus(); return; }
+    btn.disabled = true; btn.innerHTML = 'Enviando…';
+    const u = Prefs.usuario() || {};
+    const dados = { assunto: $('#fAssunto').value, ferramenta: $('#fFerr').value, mensagem: texto, usuario: { nome: u.nome || '', email: u.email || '' } };
+    if ($('#fDiag').checked) dados.sistema = textoDiag();
+    let r;
+    try { r = await Suporte.enviarChamado(dados); } catch (x) { r = { ok: false, erro: 'Não foi possível enviar agora.' }; }
+    btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-send"></i> Enviar chamado';
+    if (!r.ok) { erro.textContent = r.erro || 'Não foi possível enviar. Tente novamente.'; return; }
+    $('#okProto').textContent = r.protocolo;
+    $('#form').hidden = true; $('#okChamado').hidden = false; $('#okChamado').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  $('#btnNovo').addEventListener('click', () => {
+    msg.value = ''; cont.textContent = '0 / 1500'; $('#okChamado').hidden = true; $('#form').hidden = false; msg.focus();
+  });
+
+  /* ---- perguntas frequentes ---- */
+  const FAQ = [
+    ['Como troco de unidade?', 'Clique no nome da unidade no topo do menu lateral (ou em <b>Alterar</b>, na tela Início) e escolha outra. As ferramentas abertas passam a usar a unidade selecionada.'],
+    ['Como ativo o tema escuro?', 'Abra <b>Configurações › Aparência</b> e escolha <b>Escuro</b>. Em <b>Automático</b>, o sistema acompanha o modo do seu aparelho. Lá também dá para mudar a cor de destaque e o tamanho do texto.'],
+    ['Esqueci minha senha. E agora?', 'Na tela de entrada, toque em <b>Esqueci minha senha</b> e siga as instruções. Se não conseguir, abra um chamado aqui no Suporte.'],
+    ['Meu cadastro está pendente. Quanto tempo leva?', 'Todo cadastro novo passa por liberação de um administrador. Assim que for aprovado, você consegue entrar com o seu CPF e a senha. Se passar de alguns dias úteis, fale com o suporte.'],
+    ['Não vejo a opção “Administração”.', 'Ela aparece só para usuários com perfil de administrador. Se você deveria ter esse acesso, abra um chamado com o assunto <b>Acesso ou permissão</b>.'],
+    ['A ferramenta não leu o meu arquivo.', 'Confira se o arquivo é do tipo esperado pela ferramenta (PDF ou Excel) e se não está protegido por senha ou corrompido. Tente enviar novamente; se persistir, abra um chamado e informe o nome da ferramenta e a mensagem exibida.'],
+    ['O texto está pequeno demais (ou grande demais).', 'Em <b>Configurações › Aparência › Tamanho do texto</b> há quatro tamanhos. A mudança vale para todas as telas do sistema.'],
+    ['Como volto tudo ao padrão?', 'Em <b>Configurações › Neste aparelho</b>, use <b>Restaurar preferências padrão</b>. Isso só afeta a aparência e os ajustes deste aparelho.']
+  ];
+  const faq = $('#faq');
+  const norm = s => Tela.semAcento(String(s)).toLowerCase();
+  const pintarFaq = (termo) => {
+    const t = norm(termo || '').trim();
+    const lista = FAQ.filter(([q, r]) => !t || norm(q + ' ' + r.replace(/<[^>]+>/g, '')).includes(t));
+    faq.innerHTML = lista.length ? lista.map(([q, r], i) =>
+      `<div class="faq-item${t && lista.length === 1 ? ' aberto' : ''}"><button type="button" class="faq-q" aria-expanded="${t && lista.length === 1}" aria-controls="fr${i}"><span>${esc(q)}</span><i class="fa-solid fa-chevron-right"></i></button><div class="faq-r" id="fr${i}"><div><p>${r}</p></div></div></div>`).join('')
+      : '<div class="faq-vazio">Nenhuma pergunta encontrada. Abra um chamado acima.</div>';
+  };
+  faq.addEventListener('click', e => {
+    const b = e.target.closest('.faq-q'); if (!b) return;
+    const item = b.parentNode, abrir = !item.classList.contains('aberto');
+    item.classList.toggle('aberto', abrir); b.setAttribute('aria-expanded', abrir);
+  });
+  let tBusca; $('#faqBusca').addEventListener('input', e => { clearTimeout(tBusca); tBusca = setTimeout(() => pintarFaq(e.target.value), 120); });
+  pintarFaq();
+
+  Tela.topo(() => pintarDiag());
+  Tela.entrar(document.querySelectorAll('.cfg-sec'), 6);
+})();
+</script>
+</body>
+</html>

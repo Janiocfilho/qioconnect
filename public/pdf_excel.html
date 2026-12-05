@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório MP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+</head>
+<body class="t-pdf">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Relatório<span>do MP</span></h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+    <div class="pilulas" data-depois hidden>
+      <button class="btn principal" id="btnDownload" type="button"><i class="fa-solid fa-file-excel"></i>Baixar consolidado</button>
+      <button class="btn" id="btnResumo" type="button"><i class="fa-solid fa-chart-pie"></i>Baixar resumo</button>
+      <button class="btn" id="btnNovo" type="button"><i class="fa-solid fa-arrow-rotate-left"></i>Novo envio</button>
+    </div>
+  </header>
+
+  <div class="grade">
+    <div class="col-principal">
+      <section data-antes class="entra" style="--i:2">
+        <div class="upload-zona" id="zona" tabindex="0" role="button" aria-label="Enviar PDFs do AGHUse">
+          <i class="fa-solid fa-file-pdf icone upload-icone"></i>
+          <strong class="upload-titulo">Arraste os PDFs do AGHUse aqui</strong>
+          <p class="upload-desc">ou clique para escolher um ou mais arquivos .pdf</p>
+          <span class="privado"><i class="fa-solid fa-lock"></i>Os arquivos são lidos no seu navegador e não são enviados a nenhum servidor</span>
+          <span class="upload-status" id="statusEnvio" role="status"></span>
+          <input type="file" id="arquivo" accept=".pdf" multiple>
+        </div>
+        <div class="alerta erro" id="erroEnvio" hidden style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span id="erroTexto"></span></div>
+      </section>
+
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-solid fa-file-circle-check"></i>Arquivos processados<span class="contagem" id="contagem"></span></h2>
+        <div class="arquivos" id="arquivos"></div>
+      </section>
+    </div>
+
+    <aside class="col-lateral">
+      <section class="cartao" data-antes>
+        <h2 class="cartao-cab"><i class="fa-solid fa-list-check"></i>Como funciona</h2>
+        <ol class="passos">
+          <li><i class="fa-solid fa-file-pdf"></i><span>Envie os PDFs de atendimentos exportados do AGHUse. Pode ser mais de um por vez.</span></li>
+          <li><i class="fa-solid fa-table-list"></i><span>Os registros são consolidados e separados em Clínico Geral e Pediátrico.</span></li>
+          <li><i class="fa-solid fa-file-excel"></i><span>Baixe o consolidado ou o resumo de atendimento por dia e dia da semana, em Excel.</span></li>
+        </ol>
+      </section>
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-solid fa-chart-simple"></i>Resumo</h2>
+        <div class="stats" id="resumo"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // ----------------------------------------------------
+    // CONFIGURAÇÕES E CONSTANTES
+    // ----------------------------------------------------
+    const CONFIG_UNIDADES = {
+        "hgrs": { titulo: "Hospital Geral Roberto Santos – HGRS", logo: null },
+        "hge": { titulo: "Hospital Geral do Estado – HGE", logo: null },
+        "hgesf": { titulo: "Hospital Geral Ernesto Simões Filho – HGESF", logo: null },
+        "cican": { titulo: "Centro Estadual de Oncologia da Bahia – CICAN", logo: null },
+        "hgc": { titulo: "Hospital Geral de Camaçari – HGC", logo: null },
+        "ue-mae-hilda": { titulo: "Unidade de Emergência Mãe Hilda de Jitolu", logo: "https://i.imgur.com/s4hCiBI.png" },
+        "ue-cajazeiras": { titulo: "Unidade de Emergência de Cajazeiras VIII (Prof. Hosannah)", logo: null },
+        "ue-piraja": { titulo: "Unidade de Emergência de Pirajá (Gercino Coelho)", logo: null },
+        "hpjm": { titulo: "Hospital Psiquiátrico Juliano Moreira – HPJM", logo: null },
+        "heml": { titulo: "Hospital Especializado Mário Leal – HEML", logo: null },
+        "mtb": { titulo: "Maternidade Tsylla Balbino - MTB", logo: null },
+        "mas": { titulo: "Maternidade Albert Sabin – MAS", logo: null },
+        "cepred": { titulo: "Centro de Prevenção e Reabilitação do Portador de Deficiência – CEPRED", logo: null },
+        "creasi": { titulo: "Centro de Referência Estadual de Atenção a Saúde do Idoso – CREASI", logo: null },
+        "cedeba": { titulo: "Centro Estadual Especializado em Diagnóstico, Assistência e Pesquisa – CEDEBA", logo: null },
+        "cesat": { titulo: "Centro de Estudos de Saúde do Trabalhador – CESAT", logo: null },
+        "heom": { titulo: "Hospital Especializado Octavio Mangabeira – HEOM", logo: null },
+        "hgmf": { titulo: "Hospital Geral Menandro de Faria – HGMF", logo: null },
+        "cedap": { titulo: "Centro Estadual Especializado em Diagnóstico, Assistência e Pesquisa – CEDAP", logo: null },
+        "iperba": { titulo: "Instituto de Perinatologia da Bahia – IPERBA", logo: null },
+        "ciave": { titulo: "Centro de Informações Antiveneno – CIAVE", logo: null },
+        "mjbc": { titulo: "Maternidade João Batista Caribé – MJBC", logo: null },
+        "padrao": { titulo: "Relatório Consolidado de Emergência", logo: null }
+    };
+
+    let configAtual = CONFIG_UNIDADES["ue-mae-hilda"];
+
+    const prepararLibs = async () => {
+        await Promise.all([carregarLib(LIBS.pdf), carregarLib(LIBS.excel)]);
+        pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
+    };
+
+    const extensoesValidas = ['pdf'];
+    let excelBuffer = null;
+    let resumoBuffer = null;
+
+    const COL_BOUNDS = [20, 87, 154, 221, 288, 355, 422, 489, 556, 623, 690, 756, 822];
+    const NUM_COLS = 12;
+    const COL_DATA = 0, COL_PRONTUARIO = 8, COL_ESPECIALIDADE = 6;
+    const DATE_RE = /^\d{2}\/\d{2}\/\d{4}$/;
+    const PRONT_RE = /^\d{2,}$/;
+    const HEADER_FINAL = ["Data Atendimento", "Nome Paciente", "Gravidade", "Cidade de Origem", "Classificacão de Risco", "Municipio", "Especialidade", "Diagnostico", "Prontuario", "Sexo", "Cor", "Idade"];
+
+    const el = {
+        zona: document.getElementById('zona'),
+        arquivo: document.getElementById('arquivo'),
+        arquivos: document.getElementById('arquivos'),
+        contagem: document.getElementById('contagem'),
+        resumo: document.getElementById('resumo')
+    };
+
+    // ----------------------------------------------------
+    // FUNÇÕES UTILITÁRIAS
+    // ----------------------------------------------------
+    const obterExtensao = (nome) => nome.split('.').pop().toLowerCase();
+    const validarArquivo = (arq) => extensoesValidas.includes(obterExtensao(arq.name));
+    const normalizarData = (data) => data ? data.trim().substring(0, 10) : '';
+
+    const parseDataISO = (strData) => {
+        const p = strData.split('/');
+        return p.length === 3 ? `${p[2]}${p[1]}${p[0]}` : strData;
+    };
+
+    function colIndex(x) {
+        for (let i = 0; i < NUM_COLS; i++) {
+            if (x >= COL_BOUNDS[i] && x < COL_BOUNDS[i + 1]) return i;
+        }
+        return null;
+    }
+
+    function obterDiaSemana(data) {
+        const partes = data.split('/');
+        if (partes.length !== 3) return '';
+        const d = new Date(Number(partes[2]), Number(partes[1]) - 1, Number(partes[0]));
+        return ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][d.getDay()];
+    }
+
+    function obterMesAnoExtenso(dataStr) {
+        if (!dataStr) return "";
+        const partes = dataStr.split('/');
+        if (partes.length < 3) return dataStr;
+        const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        const mesIndex = parseInt(partes[1], 10) - 1;
+        return `${meses[mesIndex] || partes[1]}/${partes[2]}`;
+    }
+
+    function ehPediatria(especialidade) {
+        if (!especialidade) return false;
+        const esp = especialidade.toLowerCase();
+        return esp.includes("pediat") || esp.includes("ped");
+    }
+
+    async function converterUrlParaBase64(url) {
+        try {
+            const resposta = await fetch(url);
+            const blob = await resposta.blob();
+            return new Promise((resolve, reject) => {
+                const leitor = new FileReader();
+                leitor.onloadend = () => resolve(leitor.result);
+                leitor.onerror = reject;
+                leitor.readAsDataURL(blob);
+            });
+        } catch (err) {
+            console.error("Erro ao converter URL para Base64:", err);
+            return null;
+        }
+    }
+
+    function baixarArquivo(buffer, filename) {
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // ----------------------------------------------------
+    // UNIDADE (vem no hash do index; Tela.topo cuida do cabeçalho)
+    // ----------------------------------------------------
+    Tela.topo((u) => {
+        if (!u) return;
+        const id = u.id || "";
+        if (CONFIG_UNIDADES[id]) {
+            configAtual = CONFIG_UNIDADES[id];
+        } else if (u.nome) {
+            const nome = u.nome.toLowerCase();
+            const usaLogoHilda = id.includes("curuzu") || nome.includes("curuzu") || nome.includes("hilda");
+            configAtual = { titulo: u.nome, logo: usaLogoHilda ? CONFIG_UNIDADES["ue-mae-hilda"].logo : null };
+        }
+    });
+
+    async function construirAbaResumo(workbook, nomeAba, rows) {
+        const mapaDatas = {};
+        const mapaSemana = {};
+
+        rows.forEach(row => {
+            const data = normalizarData(row[0]);
+            if (!data) return;
+            if (!mapaDatas[data]) mapaDatas[data] = { dia: obterDiaSemana(data), total: 0 };
+            mapaDatas[data].total++;
+            const dia = mapaDatas[data].dia;
+            mapaSemana[dia] = (mapaSemana[dia] || 0) + 1;
+        });
+
+        const ws = workbook.addWorksheet(nomeAba, { views: [{ showGridLines: true }] });
+        let LINHA_CABECALHO = 2;
+        let LINHA_DADOS = 3;
+
+        if (configAtual.titulo !== "Relatório Padrão") {
+            const mesArquivo = rows.length > 0 ? obterMesAnoExtenso(rows[0][0]) : "";
+            const agora = new Date();
+            const dataGeracao = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            const rowTop = ws.addRow([""]);
+            rowTop.height = 103.50;
+
+            ws.mergeCells('A1:M1');
+            const cellA1 = ws.getCell('A1');
+            cellA1.value = `${dataGeracao}\n${configAtual.titulo} (${nomeAba})\n${mesArquivo}`;
+            cellA1.font = { name: 'Arial', size: 13, bold: true, color: { argb: 'FF000000' } };
+            cellA1.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
+            cellA1.border = {
+                top: { style: 'thin', color: { argb: 'FF000000' } },
+                bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                left: { style: 'thin', color: { argb: 'FF000000' } },
+                right: { style: 'thin', color: { argb: 'FF000000' } }
+            };
+
+            if (configAtual.logo) {
+                try {
+                    const base64Logo = await converterUrlParaBase64(configAtual.logo);
+                    if (base64Logo) {
+                        const logoId = workbook.addImage({ base64: base64Logo, extension: 'png' });
+                        ws.addImage(logoId, { tl: { col: 0.1, row: 0.1 }, ext: { width: 370, height: 126 } });
+                    }
+                } catch (err) {
+                    console.log("Erro ao carregar imagem:", err);
+                }
+            }
+
+            LINHA_CABECALHO = 3;
+            LINHA_DADOS = 4;
+        }
+
+        ws.columns = [{ width: 15 }, { width: 20 }, { width: 25 }, { width: 20 }, { width: 18 }];
+        for (let c = 7; c <= 13; c++) ws.getColumn(c).width = 12.43;
+
+        ws.getCell(`A${LINHA_CABECALHO}`).value = "Data";
+        ws.getCell(`B${LINHA_CABECALHO}`).value = "Dias da Semana";
+        ws.getCell(`C${LINHA_CABECALHO}`).value = "Quantidade Atendimento";
+        ws.getCell(`D${LINHA_CABECALHO}`).value = "DIA DA SEMANA";
+        ws.getCell(`E${LINHA_CABECALHO}`).value = "CALCULO POR DIA";
+
+        Object.keys(mapaDatas)
+            .sort((a, b) => parseDataISO(a).localeCompare(parseDataISO(b)))
+            .forEach((data, index) => {
+                const linha = LINHA_DADOS + index;
+                ws.getCell(`A${linha}`).value = data;
+                ws.getCell(`B${linha}`).value = mapaDatas[data].dia;
+                ws.getCell(`C${linha}`).value = mapaDatas[data].total;
+            });
+
+        const ordem = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+        ordem.forEach((dia, index) => {
+            const linha = LINHA_DADOS + index;
+            ws.getCell(`D${linha}`).value = dia;
+            ws.getCell(`E${linha}`).value = mapaSemana[dia] || 0;
+        });
+
+        const linhaTotal = LINHA_DADOS + Object.keys(mapaDatas).length;
+        ws.getCell(`B${linhaTotal}`).value = "Total";
+        ws.getCell(`C${linhaTotal}`).value = rows.length;
+        ws.getCell(`B${linhaTotal}`).font = { name: "Calibri", size: 11, bold: true };
+        ws.getCell(`C${linhaTotal}`).font = { name: "Calibri", size: 11, bold: true };
+
+        const maxRow = Math.max(linhaTotal, LINHA_DADOS + 18);
+        const temCabecalhoEspecial = configAtual.titulo !== "Relatório Padrão";
+
+        for (let r = 1; r <= maxRow; r++) {
+            if (temCabecalhoEspecial && r === 1) continue; 
+            
+            ws.getRow(r).height = 18.08;
+            for (let c = 1; c <= 13; c++) {
+                const cell = ws.getCell(r, c);
+                if (!(r === linhaTotal && (c === 2 || c === 3))) cell.font = { name: "Calibri", size: 11 };
+                if (r === LINHA_CABECALHO) cell.font = { name: "Calibri", size: 11, bold: true };
+                cell.alignment = { horizontal: "center", vertical: "middle" };
+
+                const inicioGrafico = temCabecalhoEspecial ? 3 : 2;
+                const pertenceGrafico = r >= inicioGrafico && r <= (inicioGrafico + 18) && c >= 7 && c <= 13;
+                const temConteudo = cell.value !== null && cell.value !== undefined && cell.value !== "";
+
+                if (temConteudo || pertenceGrafico) {
+                    cell.border = {
+                        top: { style: "thin", color: { argb: "FF000000" } },
+                        bottom: { style: "thin", color: { argb: "FF000000" } },
+                        left: { style: "thin", color: { argb: "FF000000" } },
+                        right: { style: "thin", color: { argb: "FF000000" } }
+                    };
+                }
+            }
+        }
+
+        const gStart = temCabecalhoEspecial ? 3 : 2;
+        const gEnd = gStart + 18;
+        ws.mergeCells(`G${gStart}:M${gEnd}`);
+
+        try {
+            const displayWidth = 644;
+            const displayHeight = 458;
+            const canvas = document.createElement("canvas");
+            const qualidadeFactor = 4;
+            canvas.width = displayWidth * qualidadeFactor;
+            canvas.height = displayHeight * qualidadeFactor;
+
+            const ctx = canvas.getContext("2d");
+            ctx.scale(qualidadeFactor, qualidadeFactor);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(2, 2, displayWidth - 4, displayHeight - 4);
+
+            const centerX = displayWidth / 2;
+            const centerY = 180;
+            const radius = 105;
+            const cores = ['#5B9BD5', '#ED7D31', '#A5A5A5', '#FFC000', '#000000', '#70AD47', '#2F75B5'];
+            const totalVal = ordem.reduce((s, d) => s + (mapaSemana[d] || 0), 0);
+
+            ctx.fillStyle = "#000";
+            ctx.font = "bold 18px Calibri";
+            ctx.textAlign = "center";
+            ctx.fillText(`CÁLCULO POR DIA (${nomeAba.toUpperCase()})`, displayWidth / 2, 22);
+
+            if (totalVal > 0) {
+                let inicio = -Math.PI / 2;
+                ordem.forEach((dia, i) => {
+                    const valor = mapaSemana[dia] || 0;
+                    if (!valor) return;
+                    const angulo = valor / totalVal * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, radius, inicio, inicio + angulo);
+                    ctx.closePath();
+                    ctx.fillStyle = cores[i];
+                    ctx.fill();
+                    ctx.strokeStyle = "#FFFFFF";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    const meio = inicio + angulo / 2;
+                    const tx = centerX + Math.cos(meio) * (radius + 35);
+                    const ty = centerY + Math.sin(meio) * (radius + 35);
+                    ctx.fillStyle = "#555";
+                    ctx.font = "15px Calibri";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(valor.toString(), tx, ty);
+                    inicio += angulo;
+                });
+
+                const legendaY1 = 370;
+                const legendaY2 = 400;
+                const larguraItem = 145;
+                const totalLinha1 = 4 * larguraItem;
+                const totalLinha2 = 3 * larguraItem;
+                const inicioX1 = (displayWidth - totalLinha1) / 2;
+                const inicioX2 = (displayWidth - totalLinha2) / 2;
+
+                ordem.forEach((dia, i) => {
+                    const linha = i < 4 ? 0 : 1;
+                    const coluna = linha === 0 ? i : i - 4;
+                    const x = (linha === 0 ? inicioX1 : inicioX2) + coluna * larguraItem + 20;
+                    const y = linha === 0 ? legendaY1 : legendaY2;
+                    ctx.fillStyle = cores[i];
+                    ctx.fillRect(x, y - 8, 10, 10);
+                    ctx.fillStyle = "#333";
+                    ctx.font = "15px Calibri";
+                    ctx.textAlign = "left";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(dia, x + 16, y - 3);
+                });
+            }
+
+            const imageId = workbook.addImage({ base64: canvas.toDataURL("image/png", 1), extension: "png" });
+            ws.addImage(imageId, { tl: { col: 6, row: gStart - 1 }, br: { col: 13, row: gEnd }, editAs: "twoCell" });
+        } catch (err) {
+            console.error("Erro ao gerar gráfico no canvas:", err);
+        }
+    }
+
+    function popularAbaTabela(worksheet, rows) {
+        const headerRow = worksheet.addRow(HEADER_FINAL);
+        headerRow.height = 20;
+        headerRow.eachCell((cell) => {
+            cell.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF2C37F7' } };
+            cell.alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
+            cell.border = {
+                top: { style: 'thin', color: { argb: 'FF3BB271' } },
+                bottom: { style: 'thin', color: { argb: 'FF3BB271' } },
+                left: { style: 'thin', color: { argb: 'FF3BB271' } },
+                right: { style: 'thin', color: { argb: 'FF3BB271' } }
+            };
+        });
+
+        for (const row of rows) {
+            const nomeRaw = row[1] || '';
+            const inicial = nomeRaw.trim().length > 0 ? nomeRaw.trim().charAt(0).toUpperCase() : '';
+            const prontuarioRaw = row[8];
+            const prontuario = /^\d+$/.test(prontuarioRaw) ? Number(prontuarioRaw) : prontuarioRaw;
+
+            const dataLinha = [row[0], inicial, row[2], row[3], row[4], row[5], row[6], row[7], prontuario, row[9], row[10], row[11]];
+            const dataRow = worksheet.addRow(dataLinha);
+            dataRow.height = 18;
+            dataRow.eachCell((cell) => {
+                cell.font = { name: 'Times New Roman', size: 10, color: { argb: 'FF000000' } };
+                cell.alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FF000000' } },
+                    bottom: { style: 'thin', color: { argb: 'FF000000' } },
+                    left: { style: 'thin', color: { argb: 'FF000000' } },
+                    right: { style: 'thin', color: { argb: 'FF000000' } }
+                };
+            });
+        }
+
+        worksheet.columns.forEach(column => {
+            let maxLength = 0;
+            column.eachCell({ includeEmpty: true }, cell => {
+                const columnLength = cell.value ? cell.value.toString().length : 10;
+                if (columnLength > maxLength) maxLength = columnLength;
+            });
+            column.width = Math.min(Math.max(maxLength + 2, 12), 40);
+        });
+    }
+
+    // ----------------------------------------------------
+    // PROCESSAMENTO DOS PDFs
+    // ----------------------------------------------------
+    const processarArquivos = async (arquivos) => {
+        Tela.erro('');
+        const invalidos = arquivos.filter(a => !validarArquivo(a));
+        if (invalidos.length) {
+            Tela.erro('Envie apenas arquivos PDF. Não aceito: ' + invalidos.map(a => a.name).join(', '));
+            return;
+        }
+
+        Tela.status('Processando arquivos PDF...');
+
+        try {
+            await prepararLibs();
+            const files = Array.from(arquivos);
+            let totalPagesAll = 0;
+            let allRowsConsolidated = [];
+
+            for (const file of files) {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const numPages = pdf.numPages;
+                totalPagesAll += numPages;
+
+                for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 1 });
+                    const textContent = await page.getTextContent();
+
+                    const words = [];
+                    for (const item of textContent.items) {
+                        const str = (item.str || '').trim();
+                        if (!str) continue;
+                        const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+                        words.push({ text: str, x: tx[4], y: tx[5] });
+                    }
+
+                    const anchors = words.filter(w => DATE_RE.test(w.text) && colIndex(w.x) === COL_DATA).map(w => w.y).sort((a, b) => a - b);
+                    if (anchors.length === 0) continue;
+
+                    const stopWords = words.filter(w => w.text.includes('EMERG_GERA_RELATORIOS') || w.text.includes('Registros:'));
+                    const pageCutoff = stopWords.length ? Math.min(...stopWords.map(w => w.y)) : Infinity;
+                    anchors.push(pageCutoff);
+
+                    for (let ri = 0; ri < anchors.length - 1; ri++) {
+                        const top = anchors[ri] - 1;
+                        let bot = anchors[ri + 1] - 1;
+
+                        const prontTops = words.filter(w => PRONT_RE.test(w.text) && colIndex(w.x) === COL_PRONTUARIO && w.y >= top && w.y < bot).map(w => w.y).sort((a, b) => a - b);
+                        if (prontTops.length >= 2) bot = prontTops[1] - 1;
+
+                        const rowWords = words.filter(w => w.y >= top && w.y < bot);
+                        const cols = Array.from({ length: NUM_COLS }, () => []);
+
+                        for (const w of rowWords) {
+                            const ci = colIndex(w.x);
+                            if (ci !== null) cols[ci].push(w);
+                        }
+
+                        const rowData = cols.map((colWords, ci) => {
+                            if (!colWords.length) return '';
+                            if (ci === COL_DATA) {
+                                const dw = colWords.find(w => DATE_RE.test(w.text));
+                                return dw ? dw.text : colWords[0].text;
+                            }
+                            colWords.sort((a, b) => Math.abs(a.y - b.y) > 3 ? a.y - b.y : a.x - b.x);
+                            return colWords.map(w => w.text).join(' ');
+                        });
+
+                        if (rowData[COL_DATA] && DATE_RE.test(rowData[COL_DATA])) {
+                            allRowsConsolidated.push(rowData);
+                        }
+                    }
+                }
+            }
+
+            if (allRowsConsolidated.length > 0) {
+                const datas = allRowsConsolidated.map(r => r[COL_DATA]).filter(d => DATE_RE.test(d));
+                if (datas.length) {
+                    datas.sort((a, b) => parseDataISO(a).localeCompare(parseDataISO(b)));
+                    Tela.periodo(`Período: ${datas[0]} à ${datas[datas.length - 1]}`);
+                }
+
+                const rowsClinico = allRowsConsolidated.filter(r => !ehPediatria(r[COL_ESPECIALIDADE]));
+                const rowsPediatrico = allRowsConsolidated.filter(r => ehPediatria(r[COL_ESPECIALIDADE]));
+
+                const workbookMain = new ExcelJS.Workbook();
+                if (rowsClinico.length > 0) popularAbaTabela(workbookMain.addWorksheet('Clínico Geral'), rowsClinico);
+                if (rowsPediatrico.length > 0) popularAbaTabela(workbookMain.addWorksheet('Pediátrico'), rowsPediatrico);
+                excelBuffer = await workbookMain.xlsx.writeBuffer();
+
+                const workbookResumo = new ExcelJS.Workbook();
+                if (rowsClinico.length > 0) await construirAbaResumo(workbookResumo, "Clínico Geral", rowsClinico);
+                if (rowsPediatrico.length > 0) await construirAbaResumo(workbookResumo, "Pediátrico", rowsPediatrico);
+                resumoBuffer = await workbookResumo.xlsx.writeBuffer();
+
+                el.resumo.innerHTML = Tela.stats([
+                    { valor: allRowsConsolidated.length, rotulo: 'registros extraídos', destaque: true },
+                    { valor: rowsClinico.length, rotulo: 'Clínico geral' },
+                    { valor: rowsPediatrico.length, rotulo: 'Pediátrico' }
+                ]);
+                el.arquivos.innerHTML = Tela.arquivos(arquivos.map(a => ({ nome: a.name, detalhe: (a.size / 1024).toFixed(1) + ' KB' })));
+                el.contagem.textContent = `${arquivos.length} ${Tela.plural(arquivos.length, 'arquivo', 'arquivos')}`;
+                Tela.modo(true);
+                Tela.contar(el.resumo);
+            } else {
+                Tela.erro('Nenhum registro de atendimento válido foi encontrado nos PDFs.');
+            }
+
+        } catch (err) {
+            console.error(err);
+            Tela.erro('Falha ao processar os arquivos PDF.');
+        } finally {
+            Tela.status('');
+        }
+    };
+
+    const novoEnvio = () => {
+        excelBuffer = resumoBuffer = null;
+        el.arquivos.innerHTML = '';
+        el.resumo.innerHTML = '';
+        Tela.periodo('');
+        Tela.erro('');
+        Tela.modo(false);
+    };
+
+    document.getElementById('btnDownload').addEventListener('click', () => { if (excelBuffer) baixarArquivo(excelBuffer, 'Relatorio_Consolidado.xlsx'); });
+    document.getElementById('btnResumo').addEventListener('click', () => { if (resumoBuffer) baixarArquivo(resumoBuffer, 'Resumo_Atendimento.xlsx'); });
+    document.getElementById('btnNovo').addEventListener('click', novoEnvio);
+    Tela.upload(el.zona, el.arquivo, processarArquivos);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel da TI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
+<script src="firebase.js"></script>
+<script src="auth.js"></script>
+<script src="ti.js"></script>
+</head>
+<body class="t-adm">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Painel<span>da TI</span></h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+    <div class="pilulas">
+      <button class="btn" type="button" id="btnExportar"><i class="fa-solid fa-file-excel"></i> Exportar lista (XLSX)</button>
+    </div>
+  </header>
+
+  <div class="alerta aviso" id="avisoNovo" role="status" hidden><i class="fa-solid fa-bell"></i><span></span></div>
+
+  <section class="cartao entra" style="--cols:40px minmax(0,1fr) 130px 110px 20px">
+    <div class="controles">
+      <div class="segmento" id="abas" role="group" aria-label="Filtrar por situação">
+        <button type="button" data-status="pendente" class="ativo">Pendentes<em id="n-pendente"></em></button>
+        <button type="button" data-status="ativo">Ativos<em id="n-ativo"></em></button>
+        <button type="button" data-status="recusado">Recusados<em id="n-recusado"></em></button>
+        <button type="button" data-status="desativado">Desativados<em id="n-desativado"></em></button>
+      </div>
+      <label class="busca"><i class="fa-solid fa-magnifying-glass"></i><input id="busca" type="search" placeholder="Buscar por nome ou CPF completo" aria-label="Buscar por nome ou CPF completo" autocomplete="off"></label>
+    </div>
+    <div class="cols" aria-hidden="true"><span></span><span>Nome</span><span class="c">Recebido em</span><span class="c">Situação</span><span></span></div>
+    <div class="lista" id="lista" aria-live="polite"></div>
+    <div class="acoes-ficha" style="justify-content:center;padding:12px"><button class="btn" type="button" id="btnMais" hidden>Carregar mais</button></div>
+  </section>
+</div>
+<script>
+(function () {
+  const esc = Tela.esc, $ = s => document.querySelector(s);
+  const lista = $('#lista'), busca = $('#busca');
+  let status = 'pendente', itens = [], unidades = {}, pendentesConhecidos = null, buscaTimer;
+
+  const TAG = { pendente: ['atencao', 'Pendente'], ativo: ['', 'Ativo'], recusado: ['critica', 'Recusado'], desativado: ['neutra', 'Desativado'] };
+  const dataHora = ms => ms ? new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  const cpfFmt = v => String(v || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  const telFmt = v => String(v || '').replace(/^(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3').replace(/^(\d\d)(\d{4})(\d{4})$/, '($1) $2-$3');
+  const cepFmt = v => String(v || '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
+  const dataBr = iso => iso ? iso.split('-').reverse().join('/') : '';
+  const iniciais = n => n.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+
+  /* Chamadas às rotas /api/ti/* (a autorização real é feita no servidor). Cada método devolve { ok, dados }. */
+  const Admin = {
+    unidades: () => Auth.firebase.unidades(),
+    resumo: () => Api.get('ti/resumo'),
+    listar: (status, q, cursor) => Api.get('ti/usuarios', { status, q, cursor }),
+    ficha: id => Api.get('ti/ficha', { id }),
+    acao: (id, acao, corpo) => Api.post('ti/acao', { id, acao, motivo: corpo && corpo.motivo }),
+    exportar: ids => Api.post('ti/exportar', { ids })
+  };
+  let proximo = null;
+
+  /* ---- contadores e aviso de novo cadastro ---- */
+  async function atualizarResumo(avisar) {
+    const r = await Admin.resumo(); if (!r.ok) return;
+    const d = r.dados;
+    ['pendente', 'ativo', 'recusado', 'desativado'].forEach(s => { const n = d[s === 'pendente' ? 'pendentes' : s + 's']; $('#n-' + s).textContent = n ? ' ' + n : ''; });
+    if (avisar && pendentesConhecidos !== null && d.pendentes > pendentesConhecidos) {
+      const novos = d.pendentes - pendentesConhecidos;
+      Tela.aviso(novos === 1 ? 'Novo cadastro aguardando liberação' : novos + ' novos cadastros aguardando liberação');
+      if (status === 'pendente' && !lista.querySelector('.item.aberto')) carregar();
+    }
+    pendentesConhecidos = d.pendentes;
+    const av = $('#avisoNovo');
+    av.hidden = !d.pendentes;
+    if (d.pendentes) av.querySelector('span').textContent = d.pendentes === 1 ? '1 cadastro aguarda a criação do perfil pela TI.' : d.pendentes + ' cadastros aguardam a criação do perfil pela TI.';
+  }
+
+  /* ---- lista ---- */
+  function linha(u) {
+    const [cls, rot] = TAG[u.status] || ['neutra', u.status], un = unidades[u.unidade] || '';
+    return `<div class="item entra" data-id="${u.id}">
+      <button type="button" class="item-topo" aria-expanded="false">
+        <span class="avatar" aria-hidden="true">${esc(iniciais(u.nome))}</span>
+        <span class="item-info"><b>${esc(u.nome)}</b><small>${esc([un, u.vinculo, u.origem === 'manual' ? 'criado pela TI' : ''].filter(Boolean).join(' · ') || (u.perfil === 'ti' ? 'TI' : ''))}</small></span>
+        <span class="c data" style="text-align:center">${dataHora(u.criadoEm)}</span>
+        <span style="text-align:center"><span class="tag ${cls}">${rot}</span></span>
+        <i class="fa-solid fa-chevron-down seta" aria-hidden="true"></i>
+      </button>
+      <div class="item-corpo"><div class="item-interno"><div class="item-conteudo" data-corpo><p class="vazio">Carregando ficha…</p></div></div></div>
+    </div>`;
+  }
+  async function carregar(mais) {
+    const q = busca.value.trim();
+    const r = await Admin.listar(status, q, mais ? proximo : '');
+    if (!r.ok) { if (!mais) lista.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar a lista.')}</p>`; else Tela.aviso(r.dados.erro || 'Falha ao carregar'); return; }
+    const novos = r.dados.itens; proximo = r.dados.proximo || null;
+    itens = mais ? itens.concat(novos) : novos;
+    if (mais) lista.insertAdjacentHTML('beforeend', novos.map(linha).join(''));
+    else lista.innerHTML = itens.length ? itens.map(linha).join('') : `<p class="vazio">${q ? 'Nenhum cadastro encontrado para esta busca.' : 'Nenhum cadastro nesta situação.'}</p>`;
+    $('#btnMais').hidden = !proximo;
+    Tela.entrar(lista.querySelectorAll('.item'), 10);
+  }
+  $('#btnMais').addEventListener('click', () => carregar(true));
+
+  /* ---- ficha aberta ---- */
+  const dl = pares => `<dl class="ficha-grade">${pares.filter(p => p[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  function htmlFicha(f, u, hist) {
+    const e = esc;
+    const rodape = `${u.status === 'recusado' && u.motivo ? `<div class="alerta erro" style="margin-top:14px"><i class="fa-solid fa-ban"></i><span>Motivo da recusa: ${e(u.motivo)}</span></div>` : ''}
+      <div class="acoes-ficha" data-acoes>${acoes(u)}</div>
+      <div data-retorno></div>
+      <ul class="historico">${hist.map(h => `<li>${dataHora(h.quando)} · ${e(ROTULO_ACAO[h.acao] || h.acao)}${h.ator ? ' por ' + e(h.ator) : ''}</li>`).join('')}</ul>`;
+    if (!f) return '<p class="vazio">Este acesso não tem ficha cadastral (foi criado pela TI ou por script).</p>' + rodape;
+    const mat = f.matricula ? e(f.matricula) + (f.matriculaDerivadaDoCpf ? ' <small>(5 primeiros dígitos do CPF)</small>' : '') : '';
+    return `<h3 class="ficha-secao">Dados pessoais</h3>${dl([['Nome completo', e(f.nome)], ['Nascimento', dataBr(f.dataNascimento)], ['Estado civil', e(f.estadoCivil)], ['Naturalidade', e(f.naturalidade) + (f.ufNaturalidade ? ' / ' + e(f.ufNaturalidade) : '')], ['Nacionalidade', e(f.nacionalidade)], ['Mãe', e(f.nomeMae)], ['Pai', e(f.nomePai)], ['Dependentes', e(f.numDependentes)]])}
+      <h3 class="ficha-secao">Documentos e contato</h3>${dl([['CPF', cpfFmt(f.cpf)], ['RG', e(f.rg)], ['Matrícula', mat], ['E-mail', e(f.email)], ['Telefone', telFmt(f.telefone)]])}
+      <h3 class="ficha-secao">Endereço</h3>${dl([['Endereço', e(f.endereco)], ['Complemento', e(f.complemento)], ['Bairro', e(f.bairro)], ['Cidade', e(f.cidade)], ['CEP', cepFmt(f.cep)]])}
+      <h3 class="ficha-secao">Formação</h3>${dl([['Grau de instrução', e(f.grauInstrucao)], ['Curso', e(f.curso)], ['Instituição', e(f.instituicao)], ['Ingresso / conclusão', e(f.anoIngressoCurso) + ' / ' + e(f.anoConclusaoCurso)]])}
+      <h3 class="ficha-secao">Vínculo e função</h3>${dl([['Unidade', e(unidades[f.unidade] || f.unidade)], ['Vínculo', e(f.vinculo)], ['Início', dataBr(f.dataInicio)], ['Cargo', e(f.cargo)], ['Profissão', e(f.profissao)], ['CBO', e(f.cbo)], ['Especialidade', e(f.especialidade)], ['Carga horária', f.cargaHoraria ? e(f.cargaHoraria) + ' h/sem' : ''], ['Conselho', e(f.conselho)]])}
+      ${rodape}`;
+  }
+  const ROTULO_ACAO = { cadastro_enviado: 'Cadastro enviado', aprovou: 'Acesso liberado', recusou: 'Cadastro recusado', desativou: 'Acesso desativado', reativou: 'Acesso reativado', alterou_permissoes: 'Permissões alteradas', criou_usuario: 'Acesso criado pela TI', criou_convite: 'Convite criado', transferiu_acesso: 'Acesso transferido', visualizou_ficha: 'Ficha consultada', exportou_ficha: 'Ficha exportada' };
+  const btn = (acao, icone, rotulo, principal) => `<button type="button" class="btn${principal ? ' principal' : ''}" data-acao="${acao}"><i class="fa-solid ${icone}"></i> ${rotulo}</button>`;
+  function acoes(u) {
+    const a = [];
+    if (u.status === 'pendente' || u.status === 'recusado') a.push(btn('aprovar', 'fa-circle-check', 'Liberar acesso', true));
+    if (u.status === 'pendente') a.push(btn('recusar', 'fa-ban', 'Recusar'));
+    if (u.status === 'ativo') a.push(btn('desativar', 'fa-user-slash', 'Desativar'));
+    if (u.status === 'desativado') a.push(btn('reativar', 'fa-user-check', 'Reativar', true));
+    a.push(btn('exportar', 'fa-file-excel', 'Exportar ficha'));
+    return a.join('');
+  }
+
+  Tela.acordeao(lista, async (item, abrindo) => {
+    if (!abrindo || item.dataset.carregado) return;
+    const corpo = item.querySelector('[data-corpo]'), id = item.dataset.id;
+    const r = await Admin.ficha(id);
+    if (!r.ok) { corpo.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Erro ao carregar a ficha.')}</p>`; return; }
+    item.dataset.carregado = '1';
+    corpo.innerHTML = htmlFicha(r.dados.ficha, r.dados.usuario, r.dados.historico);
+  });
+
+  lista.addEventListener('click', async e => {
+    const b = e.target.closest('[data-acao]'); if (!b) return;
+    const item = b.closest('.item'), id = item.dataset.id, acao = b.dataset.acao, ret = item.querySelector('[data-retorno]');
+    const nome = (itens.find(u => u.id === id) || {}).nome || '';
+    ret.innerHTML = '';
+
+    if (acao === 'exportar') return exportar([id], 'ficha-' + id);
+    if (acao === 'recusar') {
+      ret.innerHTML = `<form class="recusa-form" style="margin-top:12px"><input type="text" maxlength="300" placeholder="Motivo da recusa (aparece para o usuário)" aria-label="Motivo da recusa" required><button class="btn principal" type="submit">Confirmar recusa</button></form>`;
+      const f = ret.querySelector('form'); f.querySelector('input').focus();
+      f.addEventListener('submit', async ev => { ev.preventDefault(); await executar(id, 'recusar', { motivo: f.querySelector('input').value }, b, ret); });
+      return;
+    }
+    if (acao === 'desativar' && !confirm('Desativar o acesso de ' + nome + '? A sessão atual será encerrada.')) return;
+    await executar(id, acao, {}, b, ret);
+  });
+
+  async function executar(id, acao, corpo, botao, ret) {
+    botao.disabled = true;
+    const r = await Admin.acao(id, acao, corpo);
+    botao.disabled = false;
+    if (!r.ok) { ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro || 'Não foi possível concluir.')}</span></div>`; return; }
+    Tela.aviso({ aprovar: 'Acesso liberado', recusar: 'Cadastro recusado', desativar: 'Acesso desativado', reativar: 'Acesso reativado' }[acao] || 'Pronto');
+    await Promise.all([carregar(), atualizarResumo(false)]);
+  }
+
+  /* ---- exportação para planilha ---- */
+  const COLUNAS = [['nome', 'Nome completo'], ['vinculo', 'Vínculo'], ['dataInicio', 'Data de início'], ['matricula', 'Matrícula'], ['cargo', 'Cargo'], ['dataNascimento', 'Data de nascimento'], ['naturalidade', 'Naturalidade'], ['ufNaturalidade', 'UF'], ['nacionalidade', 'Nacionalidade'], ['nomeMae', 'Nome da mãe'], ['nomePai', 'Nome do pai'], ['estadoCivil', 'Estado civil'], ['grauInstrucao', 'Grau de instrução'], ['curso', 'Curso'], ['instituicao', 'Instituição'], ['anoIngressoCurso', 'Ano de ingresso'], ['anoConclusaoCurso', 'Ano de conclusão'], ['rg', 'RG'], ['email', 'E-mail'], ['cpf', 'CPF'], ['telefone', 'Telefone/Celular'], ['numDependentes', 'Nº de dependentes'], ['endereco', 'Endereço'], ['bairro', 'Bairro'], ['complemento', 'Complemento'], ['cep', 'CEP'], ['cidade', 'Cidade'], ['profissao', 'Profissão'], ['cbo', 'CBO'], ['especialidade', 'Especialidade'], ['cargaHoraria', 'Carga horária'], ['conselho', 'Conselho profissional'], ['unidade', 'Unidade de lotação']];
+  async function exportar(ids, nomeArq) {
+    if (!ids.length) return Tela.aviso('Nada para exportar');
+    const r = await Admin.exportar(ids);
+    if (!r.ok) return Tela.aviso(r.dados.erro || 'Falha ao exportar');
+    try { await carregarLib(LIBS.xlsx); } catch (e) { return Tela.aviso('Não foi possível carregar o gerador de planilha'); }
+    const fmt = { cpf: cpfFmt, telefone: telFmt, cep: cepFmt, dataNascimento: dataBr, dataInicio: dataBr, unidade: v => unidades[v] || v };
+    const aoa = [COLUNAS.map(c => c[1])].concat(r.dados.filter(x => x.ficha).map(x => COLUNAS.map(([k]) => { const v = x.ficha[k]; return v == null ? '' : String((fmt[k] || (s => s))(v)); })));
+    const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new();
+    ws['!cols'] = COLUNAS.map(([, t]) => ({ wch: Math.max(14, t.length + 2) }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Fichas');
+    XLSX.writeFile(wb, nomeArq + '-' + new Date().toISOString().slice(0, 10) + '.xlsx');
+    Tela.aviso('Planilha gerada');
+  }
+  $('#btnExportar').addEventListener('click', () => exportar(itens.map(u => u.id), 'cadastros-' + (busca.value.trim() ? 'busca' : status)));
+
+  /* ---- abas e busca ---- */
+  $('#abas').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    status = b.dataset.status; busca.value = '';
+    document.querySelectorAll('#abas button').forEach(x => x.classList.toggle('ativo', x === b));
+    carregar();
+  });
+  busca.addEventListener('input', () => {
+    clearTimeout(buscaTimer);
+    document.querySelectorAll('#abas button').forEach(x => x.classList.toggle('ativo', !busca.value.trim() && x.dataset.status === status));
+    buscaTimer = setTimeout(carregar, 300);
+  });
+
+  Tela.topo();
+  (async function iniciar() {
+    if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é carregado */
+    const u = await Admin.unidades();
+    if (u.ok) u.dados.forEach(x => unidades[x.id] = x.nome);
+    await Promise.all([atualizarResumo(false), carregar()]);
+    setInterval(() => { if (!document.hidden) atualizarResumo(true); }, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarResumo(true); });
+  })();
+})();
+</script>
+</body>
+</html>

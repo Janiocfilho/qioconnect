@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filtro Avançado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+</head>
+<body class="t-fil">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Filtro avançado<span>de notificações</span></h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+    <div class="pilulas" data-depois hidden>
+      <button class="btn" id="btnNovo" type="button"><i class="fa-solid fa-arrow-rotate-left"></i>Novo envio</button>
+    </div>
+  </header>
+
+  <div class="grade">
+    <div class="col-principal">
+      <section data-antes class="entra" style="--i:2">
+        <div class="upload-zona" id="zona" tabindex="0" role="button" aria-label="Enviar PDFs de atendimentos">
+          <i class="fa-solid fa-file-pdf icone upload-icone"></i>
+          <strong class="upload-titulo">Arraste os PDFs do AGHUse aqui</strong>
+          <p class="upload-desc">ou clique para escolher um ou mais arquivos .pdf</p>
+          <span class="privado"><i class="fa-solid fa-lock"></i>Os arquivos são lidos no seu navegador e não são enviados a nenhum servidor</span>
+          <span class="upload-status" id="statusEnvio" role="status"></span>
+          <input type="file" id="arquivo" accept=".pdf" multiple>
+        </div>
+        <div class="alerta erro" id="erroEnvio" hidden style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span id="erroTexto"></span></div>
+      </section>
+
+      <main data-depois hidden>
+        <section class="cartao">
+          <h2 class="cartao-cab"><i class="fa-solid fa-notes-medical"></i>Atendimentos notificados<span class="contagem" id="contagem"></span></h2>
+          <div class="controles">
+            <label class="busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="busca" placeholder="Buscar paciente, prontuário, diagnóstico ou destino" autocomplete="off"></label>
+          </div>
+          <div class="tabela-scroll">
+            <table>
+              <thead><tr><th>Data / hora</th><th>Prontuário</th><th>Paciente</th><th>Diagnóstico</th><th>Destino</th></tr></thead>
+              <tbody id="corpoTabela"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="col-lateral">
+      <section class="cartao" data-antes>
+        <h2 class="cartao-cab"><i class="fa-solid fa-list-check"></i>Como funciona</h2>
+        <ol class="passos">
+          <li><i class="fa-solid fa-file-pdf"></i><span>Envie os PDFs de atendimentos exportados do AGHUse. Vários arquivos são somados.</span></li>
+          <li><i class="fa-solid fa-virus"></i><span>Atendimentos com CID de notificação compulsória (dengue, influenza, meningite, violência e outros) são identificados.</span></li>
+          <li><i class="fa-solid fa-filter"></i><span>Filtre por agravo ou por óbito e busque por paciente, prontuário ou diagnóstico.</span></li>
+        </ol>
+      </section>
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-solid fa-chart-simple"></i>Resumo</h2>
+        <div class="stats" id="resumo"></div>
+      </section>
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-solid fa-virus"></i>Agravo</h2>
+        <div class="filtros" id="filtros"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+let DADOS = { matched: [], total_atendimentos: 0, periodo: "—" };
+let filtroGrupo = null;
+let filtroObito = false;
+let grupos = [];
+
+function extrairInfoAgravo(texto) {
+    const cidMatch = texto.match(/\b([A-Z]\d{2}(?:\.\d+)?)\b|\(([A-Z]\d{2}(?:\.\d+)?)\)/);
+    if (!cidMatch) return { codigo: "—", grupo: null };
+    
+    const codigo = (cidMatch[1] || cidMatch[2]).toUpperCase();
+    let grupo = null;
+
+    if (/^A9[01]/.test(codigo)) grupo = "Dengue";
+    else if (/^(A92|A93|A95|A98|A83|B34)/.test(codigo)) grupo = "Febre viral / Arboviroses";
+    else if (/^(J09|J10|J11|J12|J13|J14|J15|J18|J20)/.test(codigo)) grupo = "Influenza / Síndrome Gripal";
+    else if (/^(A82|A33|A34|A35|A36|A37)/.test(codigo)) grupo = "Raiva / Coqueluche / Difteria / Tétano";
+    else if (/^(A39|A27|A20|A01|A41|A49|B01|B04|B05|B06|B26|B57|B96)/.test(codigo)) grupo = "Meningite / Leptospirose / Outras Infectocontagiosas";
+    else if (/^(Y05|T74\.2)/.test(codigo)) grupo = "Agressão Sexual";
+    else if (/^(T74)/.test(codigo)) grupo = "Violência / Maus Tratos (Outros)"; 
+    else if (/^(F63|Y58|Y60|Y61|Y62|Y64|Z04|Z20|Z22|Z23|Z24|Z25|Z27)/.test(codigo)) grupo = "Procedimentos / Exposições e Outros Relacionados";
+    else if (/^(A01|A20|A27|A39|A41|A49|A80|B01|B04|B05|B06|B26|B57|B91|B96|G01|G02|G05|H67|I41|I98|K23|K87|K93|M01|M03|M89|N51|P35)/.test(codigo)) grupo = "Meningite / Leptospirose / Outras Infectocontagiosas";
+
+    return { codigo, grupo };
+}
+
+function parseDataHora(str) {
+    const [d, t] = str.split(' ');
+    const [dd,mm,yyyy] = d.split('/');
+    return new Date(`${yyyy}-${mm}-${dd}T${t || '00:00'}:00`);
+}
+
+const ehObito = i => i.localizacao.includes('OBITO') || i.localizacao.includes('ÓBITO');
+
+function renderResumo() {
+  const m = DADOS.matched;
+  const pacientes = new Set(m.map(i => i.prontuario)).size;
+  const agravos = new Set(m.map(i => extrairInfoAgravo(i.diagnostico).grupo)).size;
+  Tela.periodo(DADOS.periodo !== '—' ? `Período ${DADOS.periodo}` : '');
+  const el = document.getElementById('resumo');
+  el.innerHTML = Tela.stats([
+    { valor: DADOS.total_atendimentos, rotulo: 'atendimentos no período', destaque: true },
+    { valor: m.length, rotulo: 'notificação compulsória' },
+    { valor: pacientes, rotulo: 'pacientes notificados' },
+    { valor: agravos, rotulo: 'agravos distintos' }
+  ]);
+  Tela.contar(el);
+}
+
+function renderFiltros() {
+  const m = DADOS.matched, contagem = {};
+  m.forEach(d => { const { grupo } = extrairInfoAgravo(d.diagnostico); contagem[grupo] = (contagem[grupo] || 0) + 1; });
+  grupos = Object.entries(contagem).sort((a, b) => b[1] - a[1]);
+  const chip = (attr, ativo, rotulo, n, extra = '') =>
+    `<button class="chip${ativo ? ' ativo' : ''}${extra}" type="button" ${attr}>${Tela.esc(rotulo)}<em>${n}</em></button>`;
+  document.getElementById('filtros').innerHTML =
+    chip('data-g="todos"', !filtroGrupo, 'Todos', m.length) +
+    grupos.map(([nome, n], i) => chip(`data-g="${i}"`, filtroGrupo === nome, nome, n)).join('') +
+    chip('data-obito', filtroObito, 'Somente óbitos', m.filter(ehObito).length, ' sep');
+}
+
+function renderTabela() {
+  const q = Tela.semAcento(document.getElementById('busca').value).toLowerCase().trim();
+  const filtrados = DADOS.matched.filter(item => {
+    if (filtroGrupo && extrairInfoAgravo(item.diagnostico).grupo !== filtroGrupo) return false;
+    if (filtroObito && !ehObito(item)) return false;
+    if (!q) return true;
+    return Tela.semAcento([item.nome, item.prontuario, item.diagnostico, item.localizacao].join(' ')).toLowerCase().includes(q);
+  }).sort((a, b) => parseDataHora(b.data) - parseDataHora(a.data));
+
+  document.getElementById('contagem').textContent = `Mostrando ${filtrados.length} de ${DADOS.matched.length}`;
+  document.getElementById('corpoTabela').innerHTML = filtrados.length
+    ? filtrados.map(item => `<tr><td class="data">${Tela.esc(item.data)}</td><td class="num">${Tela.esc(item.prontuario)}</td><td><strong>${Tela.esc(item.nome)}</strong></td><td><span class="badge-cod">${Tela.esc(extrairInfoAgravo(item.diagnostico).codigo)}</span>${Tela.esc(item.diagnostico)}</td><td>${Tela.esc(item.localizacao)}</td></tr>`).join('')
+    : `<tr><td colspan="5"><div class="vazio">Nenhum registro encontrado.</div></td></tr>`;
+}
+
+async function processar(files) {
+  Tela.erro('');
+  Tela.status(`Processando ${files.length} ${Tela.plural(files.length, 'arquivo', 'arquivos')}…`);
+  try {
+        await carregarLib(LIBS.pdf);
+        pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
+        let todosRegistrosBrutos = [];
+        let totalAtendimentosGeral = 0;
+        let todasDatasEncontradas = [];
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            Tela.status(`Lendo arquivo ${i + 1} de ${files.length}: ${file.name}...`);
+
+            const arrayBuffer = await file.arrayBuffer();
+            const typedarray = new Uint8Array(arrayBuffer);
+            const pdf = await pdfjsLib.getDocument(typedarray).promise;
+            
+            let textoCompleto = "";
+            for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const textContent = await page.getTextContent();
+                const textoPagina = textContent.items.map(item => item.str);
+                textoCompleto += textoPagina.join(" ") + "\n";
+            }
+
+            textoCompleto = textoCompleto.replace(/Página:\s*\d+\s*de\s*\d+\s*[a-zA-Z0-9_]+/gi, "").trim();
+
+            let registrosExtraidos = [];
+            const regexLinha = /(\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2})\s+(\d+)\s+(.+?)(?=\s\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2}|\s*[\n\r]|$)/g;
+            
+            let resultadoMatch;
+            while ((resultadoMatch = regexLinha.exec(textoCompleto)) !== null) {
+                const dataHora = resultadoMatch[1];
+                const prontuario = resultadoMatch[2];
+                const blocoRestante = resultadoMatch[3].trim();
+
+                const divisorDiagnostico = blocoRestante.match(/^(.*?)\s+((?:\(?[A-Z]\d{2}(?:\.\d+)?\)?.*)?)$/i);
+                
+                if (divisorDiagnostico) {
+                    const nome = divisorDiagnostico[1].trim();
+                    let diagnostico = divisorDiagnostico[2].trim();
+
+                    const infoAgravo = extrairInfoAgravo(diagnostico);
+                    const regexLocalizacao = /\b(ALTA[\s\n]+ÓBITO|ALTA[\s\n]+OBITO|Desist[eê]ncia(?:[\s\n]+do[\s\n]+tratamento)?|Alta|Óbito|Obito|SMO|ENFMB|ENFME|SV)\b/i;
+                    
+                    const localizacaoMatch = diagnostico.match(regexLocalizacao);
+                    const localizacao = localizacaoMatch ? localizacaoMatch[0].toUpperCase().replace(/\s+/g, " ") : "—";
+                    
+                    if (localizacaoMatch) {
+                        diagnostico = diagnostico.replace(localizacaoMatch[0], "").trim();
+                    }
+
+                    if (infoAgravo.grupo !== null) {
+                        registrosExtraidos.push({
+                            data: dataHora,
+                            prontuario,
+                            nome,
+                            diagnostico,
+                            localizacao
+                        });
+                    }
+                }
+            }
+
+            const matchTotalGeral = textoCompleto.match(/total\s*(?:de\s*)?atendimentos\s*:\s*(\d+)/i);
+            if (matchTotalGeral) {
+                totalAtendimentosGeral += parseInt(matchTotalGeral[1], 10);
+            } else {
+                totalAtendimentosGeral += registrosExtraidos.length;
+            }
+
+            const matchesPeriodoTexto = textoCompleto.matchAll(/período\s*:?\s*(\d{2}\/\d{2}\/\d{4})\s*(?:à|a|-)\s*(\d{2}\/\d{2}\/\d{4})/gi);
+            for (const matchP of matchesPeriodoTexto) {
+                todasDatasEncontradas.push(matchP[1]);
+                todasDatasEncontradas.push(matchP[2]);
+            }
+
+            todosRegistrosBrutos = todosRegistrosBrutos.concat(registrosExtraidos);
+        }
+
+        // Remove registros duplicados com base no prontuário, data/hora e diagnóstico/agravo exatos
+        const unicosMap = new Map();
+        todosRegistrosBrutos.forEach(item => {
+            const chaveUnica = `${item.prontuario}_${item.data}_${item.diagnostico}`;
+            if (!unicosMap.has(chaveUnica)) {
+                unicosMap.set(chaveUnica, item);
+            }
+        });
+        const todosRegistros = Array.from(unicosMap.values());
+
+        let periodoFinal = "—";
+        if (todasDatasEncontradas.length > 0) {
+            const datasObjs = todasDatasEncontradas.map(dStr => {
+                const [dd, mm, yyyy] = dStr.split('/');
+                return { str: dStr, date: new Date(`${yyyy}-${mm}-${dd}`) };
+            }).filter(item => !isNaN(item.date));
+
+            if (datasObjs.length > 0) {
+                datasObjs.sort((a, b) => a.date - b.date);
+                const maisAntiga = datasObjs[0].str;
+                const maisNova = datasObjs[datasObjs.length - 1].str;
+                periodoFinal = `${maisAntiga} à ${maisNova}`;
+            }
+        } else if (todosRegistros.length > 0) {
+            // Fallback extraindo das datas dos próprios registros caso o texto explícito falhe
+            const datasRegistros = todosRegistros.map(r => {
+                const dStr = r.data.split(' ')[0];
+                const [dd, mm, yyyy] = dStr.split('/');
+                return { str: dStr, date: new Date(`${yyyy}-${mm}-${dd}`) };
+            }).filter(item => !isNaN(item.date));
+
+            if (datasRegistros.length > 0) {
+                datasRegistros.sort((a, b) => a.date - b.date);
+                periodoFinal = `${datasRegistros[0].str} à ${datasRegistros[datasRegistros.length - 1].str}`;
+            }
+        }
+
+        DADOS = {
+            matched: todosRegistros,
+            total_atendimentos: totalAtendimentosGeral,
+            periodo: periodoFinal
+        };
+
+    filtroGrupo = null; filtroObito = false;
+    document.getElementById('busca').value = '';
+    renderResumo(); renderFiltros(); renderTabela();
+    Tela.modo(true);
+  } catch (err) {
+    console.error(err);
+    Tela.erro('Erro ao processar os arquivos PDF. Confira se são relatórios de atendimentos do AGHUse.');
+  } finally {
+    Tela.status('');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  Tela.topo();
+  Tela.upload(document.getElementById('zona'), document.getElementById('arquivo'), processar);
+
+  document.getElementById('filtros').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    if (b.hasAttribute('data-obito')) filtroObito = !filtroObito;
+    else filtroGrupo = b.dataset.g === 'todos' ? null : grupos[+b.dataset.g][0];
+    renderFiltros(); renderTabela();
+  });
+
+  let t;
+  document.getElementById('busca').addEventListener('input', () => { clearTimeout(t); t = setTimeout(renderTabela, 150); });
+
+  document.getElementById('btnNovo').addEventListener('click', () => {
+    DADOS = { matched: [], total_atendimentos: 0, periodo: '—' };
+    Tela.periodo('');
+    Tela.erro('');
+    Tela.modo(false);
+  });
+});
+</script>
+</body>
+</html>

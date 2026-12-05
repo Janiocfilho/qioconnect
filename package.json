@@ -1,0 +1,13 @@
+{
+  "name": "contas-medicas-backend",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": "20.x" },
+  "scripts": {
+    "semear": "node scripts/semear-dados.js",
+    "semear:recalcular": "node scripts/semear-dados.js --recalcular",
+    "primeiro-ti": "node scripts/criar-primeiro-ti.js",
+    "test": "node --test tests/validar.test.js tests/rotas.test.js"
+  },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

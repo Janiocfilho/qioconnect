@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadastro — Contas Médicas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
+<script src="firebase.js"></script>
+<script src="auth.js"></script>
+</head>
+<body>
+<main class="auth-pagina">
+  <section class="auth-cartao largo entra" aria-labelledby="titulo" id="cartao">
+    <div class="auth-logo" role="img" aria-label="QIO Connect"></div>
+    <h1 class="titulo" id="titulo">Ficha<span>cadastral</span></h1>
+    <p class="unidade-sub">Preencha seus dados. A equipe de TI vai analisar esta ficha e liberar o seu acesso. Na última etapa você cria a senha de acesso e, se recebeu um código de convite, informa-o.</p>
+
+    <div id="conteudo">
+      <ol class="etapas" id="etapas" aria-label="Etapas do cadastro"></ol>
+      <p class="etapa-txt" id="etapaTxt" aria-hidden="true"></p>
+      <div class="alerta erro" id="alerta" role="alert" hidden><i class="fa-solid fa-circle-exclamation"></i><span></span></div>
+      <form id="form" novalidate></form>
+      <p class="auth-link">Já tem acesso? <a href="login.html">Voltar para o login</a></p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const A = Auth, esc = A.esc;
+  const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+  const VINCULOS = ['Estatutário','REDA','CLT','Cargo comissionado','Cedido','Terceirizado','Cooperado','Residente','Estagiário','Voluntário'];
+  const ESTADOS = ['Solteiro(a)','Casado(a)','União estável','Separado(a)','Divorciado(a)','Viúvo(a)'];
+  const GRAUS = ['Fundamental incompleto','Fundamental completo','Médio incompleto','Médio completo','Técnico','Superior incompleto','Superior completo','Pós-graduação','Mestrado','Doutorado'];
+  const hoje = new Date(), ANO = hoje.getFullYear();
+
+  /* ---- a ficha, em um lugar só: id, rótulo, tipo, obrigatoriedade, máscara e validação ---- */
+  const ETAPAS = [
+    { nome: 'Dados pessoais', campos: [
+      { id: 'nome', c: 12, rotulo: 'Nome completo', obrig: 1, inteiro: 1, auto: 'name', max: 120, validar: v => v.trim().split(/\s+/).length < 2 || !/^[\p{L}][\p{L}' .-]*$/u.test(v.trim()) ? 'Informe o nome e o sobrenome, somente com letras.' : '' },
+      { id: 'dataNascimento', c: 4, rotulo: 'Data de nascimento', obrig: 1, mascara: 'data', modo: 'numeric', auto: 'bday', max: 10, ph: 'DD/MM/AAAA', validar: v => { const iso = A.dataISO(v); if (!iso) return 'Informe uma data válida (DD/MM/AAAA).'; const i = (hoje - new Date(iso + 'T00:00:00')) / (365.25 * 864e5); return i < 14 || i > 100 ? 'Data de nascimento inválida.' : ''; } },
+      { id: 'estadoCivil', c: 4, rotulo: 'Estado civil', obrig: 1, tipo: 'select', opcoes: ESTADOS },
+      { id: 'numDependentes', c: 4, rotulo: 'Nº de dependentes', mascara: 'horas', modo: 'numeric', max: 2, ph: '0', validar: v => v !== '' && !/^\d{1,2}$/.test(v) ? 'Número inválido.' : '' },
+      { id: 'naturalidade', c: 6, rotulo: 'Naturalidade (cidade)', obrig: 1, max: 80 },
+      { id: 'ufNaturalidade', c: 2, rotulo: 'UF', obrig: 1, tipo: 'select', opcoes: UFS },
+      { id: 'nacionalidade', c: 4, rotulo: 'Nacionalidade', obrig: 1, max: 60, valor: 'Brasileira' },
+      { id: 'nomeMae', c: 6, rotulo: 'Nome da mãe', obrig: 1, inteiro: 1, max: 120, dica: 'Se não constar no seu documento, escreva "Não declarado".' },
+      { id: 'nomePai', c: 6, rotulo: 'Nome do pai', obrig: 1, inteiro: 1, max: 120, dica: 'Se não constar no seu documento, escreva "Não declarado".' }
+    ] },
+    { nome: 'Documentos e contato', curto: 'Documentos', campos: [
+      { id: 'cpf', c: 4, rotulo: 'CPF', obrig: 1, mascara: 'cpf', modo: 'numeric', max: 14, ph: '000.000.000-00', validar: v => A.cpfValido(v) ? '' : 'CPF inválido. Confira os números.', dica: 'Usado pela TI para identificar o seu cadastro.' },
+      { id: 'rg', c: 4, rotulo: 'RG', obrig: 1, max: 25, validar: v => /^[A-Za-z0-9.\-/ ]{4,25}$/.test(v.trim()) ? '' : 'RG inválido.' },
+      { id: 'matricula', c: 4, rotulo: 'Matrícula', max: 20, validar: (v, f) => f.semMatricula.checked ? '' : !v.trim() ? 'Informe a matrícula ou marque que não possui.' : !/^[A-Za-z0-9./-]{1,20}$/.test(v.trim()) ? 'Matrícula inválida.' : '', semObrigMarca: 1 },
+      { id: 'semMatricula', c: 12, rotulo: 'Não possuo matrícula (usar os 5 primeiros dígitos do CPF)', tipo: 'check' },
+      { id: 'email', c: 7, rotulo: 'E-mail', obrig: 1, tipo: 'email', auto: 'email', max: 254, validar: v => A.emailValido(v.trim()) ? '' : 'E-mail inválido.' },
+      { id: 'telefone', c: 5, rotulo: 'Telefone / celular', obrig: 1, mascara: 'tel', modo: 'tel', auto: 'tel', max: 15, ph: '(00) 00000-0000', validar: v => [10, 11].includes(A.dig(v).length) ? '' : 'Informe o DDD e o número.' }
+    ] },
+    { nome: 'Endereço', campos: [
+      { id: 'cep', c: 3, rotulo: 'CEP', obrig: 1, mascara: 'cep', modo: 'numeric', auto: 'postal-code', max: 9, ph: '00000-000', validar: v => A.dig(v).length === 8 ? '' : 'CEP inválido.' },
+      { id: 'cidade', c: 5, rotulo: 'Cidade', obrig: 1, auto: 'address-level2', max: 80 },
+      { id: 'bairro', c: 4, rotulo: 'Bairro', obrig: 1, max: 80 },
+      { id: 'endereco', c: 8, rotulo: 'Endereço (rua e número)', obrig: 1, inteiro: 1, auto: 'address-line1', max: 160 },
+      { id: 'complemento', c: 4, rotulo: 'Complemento', max: 80 }
+    ] },
+    { nome: 'Formação', campos: [
+      { id: 'grauInstrucao', c: 4, rotulo: 'Grau de instrução', obrig: 1, tipo: 'select', opcoes: GRAUS, inteiro: 1 },
+      { id: 'curso', c: 8, rotulo: 'Curso', obrig: 1, max: 120, dica: 'Para ensino fundamental ou médio, escreva "Ensino regular".' },
+      { id: 'instituicao', c: 6, rotulo: 'Instituição / faculdade / escola', obrig: 1, max: 120 },
+      { id: 'anoIngressoCurso', c: 3, rotulo: 'Ano de ingresso', obrig: 1, mascara: 'ano', modo: 'numeric', max: 4, ph: 'AAAA', validar: v => v.length !== 4 || +v < 1950 || +v > ANO + 10 ? 'Ano inválido.' : '' },
+      { id: 'anoConclusaoCurso', c: 3, rotulo: 'Ano de conclusão', obrig: 1, mascara: 'ano', modo: 'numeric', max: 4, ph: 'AAAA', dica: 'Se ainda estiver cursando, informe o ano previsto.', validar: (v, f) => v.length !== 4 || +v < 1950 || +v > ANO + 10 ? 'Ano inválido.' : f.anoIngressoCurso.value.length === 4 && +v < +f.anoIngressoCurso.value ? 'A conclusão não pode ser anterior ao ingresso.' : '' }
+    ] },
+    { nome: 'Vínculo e função', campos: [
+      { id: 'unidade', c: 8, rotulo: 'Unidade de lotação', obrig: 1, tipo: 'select', inteiro: 1, opcoes: [] },
+      { id: 'vinculo', c: 4, rotulo: 'Vínculo', obrig: 1, tipo: 'select', opcoes: VINCULOS },
+      { id: 'dataInicio', c: 3, rotulo: 'Data de início', mascara: 'data', modo: 'numeric', max: 10, ph: 'DD/MM/AAAA', validar: v => { if (!v) return ''; const iso = A.dataISO(v); if (!iso) return 'Informe uma data válida (DD/MM/AAAA).'; const d = new Date(iso + 'T00:00:00'); return d < new Date('1950-01-01') || d > new Date(hoje.getTime() + 366 * 864e5) ? 'Data fora do intervalo esperado.' : ''; } },
+      { id: 'cargo', c: 5, rotulo: 'Cargo', max: 120 },
+      { id: 'profissao', c: 4, rotulo: 'Profissão', max: 80 },
+      { id: 'cbo', c: 3, rotulo: 'CBO', mascara: 'cbo', modo: 'numeric', max: 7, ph: '0000-00', validar: v => v && A.dig(v).length !== 6 ? 'O CBO tem 6 dígitos.' : '' },
+      { id: 'especialidade', c: 5, rotulo: 'Especialidade', max: 80 },
+      { id: 'cargaHoraria', c: 4, rotulo: 'Carga horária semanal (horas)', mascara: 'horas', modo: 'numeric', max: 2, validar: v => v && (+v < 1 || +v > 80) ? 'Informe de 1 a 80 horas.' : '' },
+      { id: 'conselho', c: 12, rotulo: 'Conselho profissional', max: 60, ph: 'Ex.: COREN-BA 123456', inteiro: 1 }
+    ] },
+    { nome: 'Acesso', campos: [] }
+  ];
+  const GRUPOS = [
+    [['Identificação', ['nome', 'dataNascimento', 'estadoCivil', 'numDependentes']], ['Origem e filiação', ['naturalidade', 'ufNaturalidade', 'nacionalidade', 'nomeMae', 'nomePai']]],
+    [['Documentos', ['cpf', 'rg', 'matricula', 'semMatricula']], ['Contato', ['email', 'telefone']]],
+    [['Localização', ['cep', 'cidade', 'bairro']], ['Endereço', ['endereco', 'complemento']]],
+    [['Escolaridade', ['grauInstrucao', 'curso', 'instituicao']], ['Período', ['anoIngressoCurso', 'anoConclusaoCurso']]],
+    [['Lotação', ['unidade', 'vinculo', 'dataInicio', 'cargo']], ['Função', ['profissao', 'cbo', 'especialidade', 'cargaHoraria', 'conselho']]]
+  ];
+  const TITULOS_SUB = ['', '', '', '', 'Opcionais podem ficar em branco.', 'Crie a sua senha de acesso. Se você recebeu um código de convite, informe-o para ter o acesso liberado na hora.'];
+  const CONVITE = { id: 'codigoConvite', rotulo: 'Código de convite', max: 16, ph: 'Opcional', dica: 'Formato XXXX-XXXX-XXXX.' };
+
+  const form = document.getElementById('form'), lista = document.getElementById('etapas');
+  let atual = 0, semSenha = false; const campos = {};   /* semSenha: cadastro recusado sendo corrigido (já tem conta e senha) */
+
+  /* cada campo é uma linha de lista agrupada (rótulo à esquerda, valor à direita), como nos ajustes do iOS */
+  function htmlCampo(c) {
+    if (c.tipo === 'check') return `<label class="linha linha-switch" for="${c.id}"><span>${esc(c.rotulo)}</span><input type="checkbox" id="${c.id}" name="${c.id}"></label>`;
+    const rot = `<label for="${c.id}">${esc(c.rotulo)}</label>`;
+    const comum = `id="${c.id}" name="${c.id}"${c.auto ? ` autocomplete="${c.auto}"` : ' autocomplete="off"'}${c.obrig ? ' required' : ''}`;
+    let entrada;
+    if (c.tipo === 'select') entrada = `<select ${comum}><option value="">Selecione</option>${c.opcoes.map(o => `<option value="${esc(o.id || o)}">${esc(o.nome || o)}</option>`).join('')}</select>`;
+    else entrada = `<input ${comum} type="${c.tipo || 'text'}"${c.modo ? ` inputmode="${c.modo}"` : ''}${c.max ? ` maxlength="${c.max}"` : ''}${` placeholder="${esc(c.ph || (c.obrig ? 'Obrigatório' : 'Opcional'))}"`}${c.valor ? ` value="${esc(c.valor)}"` : ''}>`;
+    return `<div class="linha">${rot}<div class="linha-valor">${entrada}</div>${c.dica ? `<div class="dica">${esc(c.dica)}</div>` : ''}<div class="msg-erro" id="${c.id}-erro" role="alert"></div></div>`;
+  }
+  const grupo = (titulo, linhas, rodape) => `<section class="grupo-bloco">${titulo ? `<h3 class="grupo-t">${esc(titulo)}</h3>` : ''}<div class="grupo">${linhas}</div>${rodape ? `<p class="grupo-r">${rodape}</p>` : ''}</section>`;
+
+  function montar() {
+    lista.innerHTML = ETAPAS.map((e, i) => `<li data-i="${i}"><span>${i + 1}. ${esc(e.curto || e.nome)}</span></li>`).join('');
+    form.innerHTML = ETAPAS.map((e, i) => {
+      let corpo;
+      if (i === ETAPAS.length - 1) {
+        corpo = `<div class="grupos"><div id="blocoSenha">${grupo('Senha de acesso', A.htmlSenha('senha', 'Senha', 'new-password', '<div class="dica">Mínimo de 10 caracteres, com letras e números. Você vai entrar com o seu CPF e esta senha.</div>') + A.htmlSenha('confirmar', 'Repita a senha', 'new-password'))}</div>
+          ${grupo('Convite', htmlCampo(CONVITE))}
+          ${grupo('Declaração', `<label class="linha linha-switch" for="aceite"><span>Declaro que as informações são verdadeiras e estou ciente de que serão usadas pelo RH e pela TI para a criação do meu perfil e para o meu acesso ao sistema.</span><input type="checkbox" id="aceite" name="aceite"></label><div class="msg-erro" id="aceite-erro" role="alert"></div>`)}</div>`;
+      } else corpo = `<div class="grupos">${GRUPOS[i].map(([t, ids]) => grupo(t, ids.map(id => htmlCampo(e.campos.find(c => c.id === id))).join(''))).join('')}</div>`;
+      return `<fieldset class="etapa-form" data-i="${i}" ${i ? 'hidden' : ''}><legend tabindex="-1" class="so-leitor">${esc(e.nome)}</legend>${TITULOS_SUB[i] ? `<p class="etapa-sub">${TITULOS_SUB[i]}</p>` : ''}${corpo}</fieldset>`;
+    }).join('') + `<div class="auth-acoes"><button type="button" class="btn" id="voltar">Voltar</button><button type="submit" class="btn principal" id="avancar">Continuar</button></div>`;
+
+    ETAPAS.forEach(e => e.campos.forEach(c => { campos[c.id] = document.getElementById(c.id); if (c.mascara) A.aplicarMascara(campos[c.id], c.mascara); }));
+    ['codigoConvite', 'aceite', 'senha', 'confirmar'].forEach(id => campos[id] = document.getElementById(id));
+    A.ativarVerSenha(form);
+    form.querySelectorAll('select').forEach(A.selecionar);
+    A.limparAoDigitar(form);
+    campos.semMatricula.addEventListener('change', () => {
+      campos.matricula.disabled = campos.semMatricula.checked;
+      if (campos.semMatricula.checked) { campos.matricula.value = ''; A.erroCampo(campos.matricula, ''); }
+    });
+    document.getElementById('voltar').addEventListener('click', () => irPara(atual - 1));
+  }
+
+  function irPara(i, foco = true) {
+    atual = Math.max(0, Math.min(ETAPAS.length - 1, i));
+    form.querySelectorAll('.etapa-form').forEach(f => { f.hidden = +f.dataset.i !== atual; });
+    lista.querySelectorAll('li').forEach(li => {
+      const n = +li.dataset.i; li.classList.toggle('atual', n === atual); li.classList.toggle('feita', n < atual);
+      if (n === atual) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    document.getElementById('voltar').hidden = atual === 0;
+    document.getElementById('etapaTxt').textContent = `Etapa ${atual + 1} de ${ETAPAS.length} · ${ETAPAS[atual].nome}`;
+    const av = document.getElementById('avancar');
+    av.textContent = atual === ETAPAS.length - 1 ? 'Enviar cadastro' : 'Continuar';
+    if (foco) form.querySelector(`.etapa-form[data-i="${atual}"] legend`).focus({ preventScroll: false });
+    document.getElementById('cartao').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /* valida uma etapa; devolve true se estiver tudo certo */
+  function validarEtapa(i) {
+    const fs = form.querySelector(`.etapa-form[data-i="${i}"]`);
+    A.limparErros(fs);
+    let ok = true;
+    if (i === ETAPAS.length - 1) {
+      if (!semSenha) {
+        const sv = campos.senha.value, d = A.dig(campos.cpf.value);
+        if (sv.length < 10) { A.erroCampo(campos.senha, 'A senha deve ter pelo menos 10 caracteres.'); ok = false; }
+        else if (!/[A-Za-zÀ-ÿ]/.test(sv) || !/\d/.test(sv)) { A.erroCampo(campos.senha, 'A senha deve misturar letras e números.'); ok = false; }
+        else if (d && sv.replace(/\D/g, '').includes(d)) { A.erroCampo(campos.senha, 'Não use o CPF na senha.'); ok = false; }
+        if (campos.confirmar.value !== sv) { A.erroCampo(campos.confirmar, 'As senhas não coincidem.'); ok = false; }
+      }
+      const cod = campos.codigoConvite.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (cod && cod.length !== 12) { A.erroCampo(campos.codigoConvite, 'O código tem 12 letras e números.'); ok = false; }
+      if (!campos.aceite.checked) { A.erroCampo(campos.aceite, 'É necessário confirmar a declaração.'); ok = false; }
+    } else {
+      ETAPAS[i].campos.forEach(c => {
+        if (c.tipo === 'check') return;
+        const el = campos[c.id], v = el.value; let m = '';
+        if (el.disabled) return;
+        if (c.obrig && !v.trim()) m = c.tipo === 'select' ? 'Selecione uma opção.' : 'Campo obrigatório.';
+        else if (c.validar && (v.trim() || c.id === 'matricula')) m = c.validar(v, campos);
+        if (m) { A.erroCampo(el, m); ok = false; }
+      });
+    }
+    if (!ok) A.focarPrimeiroErro(fs);
+    return ok;
+  }
+
+  function coletar() {
+    const o = {};
+    ETAPAS.forEach(e => e.campos.forEach(c => { const el = campos[c.id]; o[c.id] = c.tipo === 'check' ? el.checked : c.mascara === 'data' ? A.dataISO(el.value) : el.value.trim(); }));
+    o.codigoConvite = campos.codigoConvite.value.trim(); o.aceite = campos.aceite.checked;
+    if (!semSenha) o.senha = campos.senha.value;
+    return o;
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); A.alerta();
+    if (!validarEtapa(atual)) return;
+    if (atual < ETAPAS.length - 1) return irPara(atual + 1);
+
+    for (let i = 0; i < ETAPAS.length; i++) if (!validarEtapa(i)) { irPara(i, false); A.focarPrimeiroErro(form); return; }
+    const btn = document.getElementById('avancar');
+    A.ocupado(btn, true, 'Enviando...');
+    const r = await A.firebase.cadastrar(coletar());
+    A.ocupado(btn, false);
+    if (r.ok) return sucesso(r.status);
+    if (r.campos) {
+      let primeira = -1;
+      Object.entries(r.campos).forEach(([id, msg]) => {
+        const el = campos[id]; if (!el) return; A.erroCampo(el, msg);
+        const i = +el.closest('.etapa-form').dataset.i; if (primeira < 0 || i < primeira) primeira = i;
+      });
+      if (primeira >= 0) { irPara(primeira, false); A.focarPrimeiroErro(form); }
+      A.alerta('erro', r.erro || 'Revise os campos destacados.');
+    } else A.alerta(r.duplicado ? 'aviso' : 'erro', r.erro || 'Não foi possível enviar o cadastro. Tente novamente.');
+  });
+
+  function sucesso(status) {
+    const liberado = status === 'ativo';
+    document.getElementById('conteudo').innerHTML = `<div class="sucesso" role="status"><i class="fa-solid fa-circle-check icone"></i>
+      <h2>${liberado ? 'Acesso liberado!' : 'Cadastro enviado!'}</h2>
+      <p>${liberado ? 'O seu convite foi aceito e o acesso já está ativo.' : 'Recebemos a sua ficha. A equipe de TI vai analisar e liberar o seu acesso. Depois disso, entre no sistema com o seu CPF e a sua senha.'}</p>
+      <div class="auth-acoes" style="justify-content:center"><a class="btn principal" href="${liberado ? 'index.html' : 'login.html'}" style="flex:0 1 220px">${liberado ? 'Entrar no sistema' : 'Ir para o login'}</a></div></div>`;
+    document.getElementById('cartao').scrollIntoView({ block: 'start' });
+  }
+
+  montar();
+  irPara(0, false);
+  /* quem já tem sessão (cadastro recusado) só corrige a ficha: a senha não muda */
+  if (window.fb && fb.configurado) fb.pronto.then(() => { if (fb.auth.currentUser) { semSenha = true; document.getElementById('blocoSenha').hidden = true; } });
+  /* unidades vêm do servidor (mesma lista do seletor do sistema) */
+  A.firebase.unidades().then(r => {
+    if (!r.ok) return A.alerta('erro', 'Não foi possível carregar a lista de unidades. Recarregue a página.');
+    campos.unidade.insertAdjacentHTML('beforeend', r.dados.map(u => `<option value="${esc(u.id)}">${esc(u.nome)}</option>`).join(''));
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+/* ==========================================================================
+   tema.css — tema escuro, cores de destaque, tamanho do texto, contraste e movimento.
+   Carregue DEPOIS de estilo.css (telas) e depois do <style> do index.
+   Tudo é controlado por atributos em <html>, definidos por tema.js:
+   data-tema="claro|escuro" · data-acento · data-texto · data-contraste · data-reduzir
+   ========================================================================== */
+
+/* ---------- cor de destaque (claro) ---------- */
+html[data-acento=azul]{--primaria:#0A5FC7;--primaria-escura:#074A9C;--primaria-suave:rgba(10,95,199,.12);--primaria-fundo:#EEF4FC;--acento:#0A84FF;--grad-marca:linear-gradient(135deg,#0A5FC7,#3B9DFF)}
+html[data-acento=roxo]{--primaria:#6A3FC4;--primaria-escura:#512D9E;--primaria-suave:rgba(106,63,196,.12);--primaria-fundo:#F3EFFB;--acento:#8B5CF6;--grad-marca:linear-gradient(135deg,#6A3FC4,#9B7BEA)}
+html[data-acento=laranja]{--primaria:#B85400;--primaria-escura:#8F4100;--primaria-suave:rgba(255,149,0,.16);--primaria-fundo:#FFF5E8;--acento:#FF9500;--grad-marca:linear-gradient(135deg,#C96A00,#FFA733)}
+
+/* ---------- tamanho do texto (tudo em rem acompanha) ---------- */
+html[data-texto=pequeno]{font-size:14.5px}
+html[data-texto=grande]{font-size:17.5px}
+html[data-texto=enorme]{font-size:19px}
+html[data-texto] body{font-size:1rem}
+
+/* ---------- reduzir movimento ---------- */
+html[data-reduzir=sim] *,html[data-reduzir=sim] *::before,html[data-reduzir=sim] *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+
+/* ---------- contraste maior (claro) ---------- */
+html[data-contraste=sim]{--texto-mudo:#5A5A5F;--texto-opaco:#2C2C2E;--texto-suave:#3A3A3C;--borda:rgba(60,60,67,.42);--borda-suave:rgba(60,60,67,.4)}
+html[data-contraste=sim] .pagina .grupo,html[data-contraste=sim] .pagina .cartao{box-shadow:0 0 0 1px rgba(60,60,67,.4)}
+
+/* ==========================================================================
+   TEMA ESCURO — cinzas do sistema iOS (#000 / #1C1C1E / #2C2C2E) e cores vivas
+   ========================================================================== */
+html[data-tema=escuro]{
+  --fundo:#000;--fundo-sutil:#1C1C1E;--superficie:#1C1C1E;--fundo-grupo:#000;
+  --borda:rgba(84,84,88,.55);--borda-forte:rgba(84,84,88,.8);--borda-suave:rgba(84,84,88,.5);
+  --texto:#F5F5F7;--texto-principal:#F5F5F7;--texto-opaco:#C7C7CC;--texto-suave:#AEAEB2;--texto-mudo:#8E8E93;
+  --primaria:#3DD68C;--primaria-escura:#1F8F5A;--primaria-suave:rgba(61,214,140,.16);--primaria-fundo:rgba(61,214,140,.1);--acento:#3DD68C;
+  --erro:#FF6961;--erro-fundo:rgba(255,69,58,.16);
+  --aviso:#FFB340;--aviso-fundo:rgba(255,159,10,.16);
+  --g-verde:#32D74B;--g-verde-bg:rgba(50,215,75,.16);
+  --g-amarelo:#FFD60A;--g-amarelo-bg:rgba(255,214,10,.16);
+  --g-vermelho:#FF6961;--g-vermelho-bg:rgba(255,69,58,.16);
+  --g-azul:#64B5FF;--g-azul-bg:rgba(10,132,255,.2);
+  --g-laranja:#FFB340;--g-laranja-bg:rgba(255,159,10,.18);
+  --preenchimento:rgba(118,118,128,.24);--preenchimento-forte:rgba(118,118,128,.36);
+  --vidro:rgba(36,36,38,.66);
+  --sombra:0 0 0 .5px rgba(255,255,255,.06);
+  --grad-marca:linear-gradient(135deg,#1F8F5A,#2BB673);
+  --grad-texto:linear-gradient(90deg,#3DD68C 0%,#4FB3E8 100%);
+}
+html[data-tema=escuro][data-acento=azul]{--primaria:#64B5FF;--primaria-escura:#0A6ED1;--primaria-suave:rgba(100,181,255,.18);--primaria-fundo:rgba(100,181,255,.1);--acento:#64B5FF;--grad-marca:linear-gradient(135deg,#0A6ED1,#3B9DFF)}
+html[data-tema=escuro][data-acento=roxo]{--primaria:#BF9BFF;--primaria-escura:#7C4FD8;--primaria-suave:rgba(191,155,255,.18);--primaria-fundo:rgba(191,155,255,.1);--acento:#BF9BFF;--grad-marca:linear-gradient(135deg,#7C4FD8,#A07BEF)}
+html[data-tema=escuro][data-acento=laranja]{--primaria:#FFB340;--primaria-escura:#C96A00;--primaria-suave:rgba(255,179,64,.18);--primaria-fundo:rgba(255,179,64,.1);--acento:#FFB340;--grad-marca:linear-gradient(135deg,#C96A00,#E58A1F)}
+html[data-tema=escuro][data-contraste=sim]{--texto-mudo:#B4B4BA;--texto-opaco:#E5E5EA;--texto-suave:#D1D1D6;--borda:rgba(170,170,175,.55);--borda-suave:rgba(170,170,175,.5)}
+html[data-tema=escuro][data-contraste=sim] .pagina .grupo,html[data-tema=escuro][data-contraste=sim] .pagina .cartao{box-shadow:0 0 0 1px rgba(170,170,175,.5)}
+
+/* ---------- telas (estilo.css) ---------- */
+html[data-tema=escuro]:not(:has(.barra-lateral)):not(:has(.auth-pagina)),html[data-tema=escuro]:not(:has(.barra-lateral)):not(:has(.auth-pagina)) body{background:#000!important}
+html[data-tema=escuro] body{color:var(--texto)}
+html[data-tema=escuro] .cartao{border:0;background:var(--superficie)}
+html[data-tema=escuro] .pagina .grupo{background:var(--superficie);box-shadow:0 0 0 .5px rgba(255,255,255,.06)}
+html[data-tema=escuro] .linha+.linha::before{background:rgba(84,84,88,.6)}
+html[data-tema=escuro] .linha:focus-within{background:rgba(118,118,128,.14)}
+html[data-tema=escuro] .btn.principal,html[data-tema=escuro] .btn.principal:hover{color:#FFF}
+html[data-tema=escuro] .btn.principal{background:var(--primaria-escura)}
+html[data-tema=escuro] .btn.principal:hover{background:var(--primaria-escura);filter:brightness(1.12)}
+html[data-tema=escuro] .btn:not(.principal){color:var(--primaria)}
+html[data-tema=escuro] .campo input:not([type=checkbox]):focus,html[data-tema=escuro] .campo select:focus,
+html[data-tema=escuro] .sel-btn:focus-visible,html[data-tema=escuro] .sel-btn[aria-expanded=true],
+html[data-tema=escuro] input[type=datetime-local]:focus,html[data-tema=escuro] input[type=date]:focus,html[data-tema=escuro] input[type=time]:focus{background-color:#2C2C2E}
+html[data-tema=escuro] .segmento button.ativo,html[data-tema=escuro] .segmento .ativo{background:#636366;color:#FFF;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+html[data-tema=escuro] .barra,html[data-tema=escuro] .etapas li::before{background:#3A3A3C}
+/* ícones soltos: mesma cor da ferramenta do tema claro (tons do modo escuro do iOS), sem caixa de fundo */
+html[data-tema=escuro] body{--tc:#AEAEB2}
+html[data-tema=escuro] body.t-pdf{--tc:#FF6961}html[data-tema=escuro] body.t-ind{--tc:#64B5FF}html[data-tema=escuro] body.t-fil{--tc:#BF5AF2}
+html[data-tema=escuro] body.t-alt{--tc:#30D158}html[data-tema=escuro] body.t-ace{--tc:#FFB340}
+html[data-tema=escuro] .icone,html[data-tema=escuro] .passos li i,html[data-tema=escuro] .passos li:nth-child(n) i,
+html[data-tema=escuro] .upload-icone,html[data-tema=escuro] .upload-zona:hover .upload-icone,html[data-tema=escuro] .cartao-cab i{color:var(--tc);background:none;box-shadow:none}
+html[data-tema=escuro] .linha input::placeholder,html[data-tema=escuro] .linha .sel-txt.sel-ph,html[data-tema=escuro] .auth-cartao .linha input::placeholder,html[data-tema=escuro] .auth-cartao .linha .sel-txt.sel-ph{color:#636366}
+html[data-tema=escuro] .sel-painel{background:rgba(44,44,46,.88);color:var(--texto)}
+html[data-tema=escuro] .upload-zona{background:var(--superficie);border-color:rgba(235,235,245,.22)}
+html[data-tema=escuro] .upload-zona:hover{background:#242426}
+html[data-tema=escuro] .upload-zona.arrastando{background:rgba(10,132,255,.14)}
+html[data-tema=escuro] #toast{background:#3A3A3C;color:#FFF}
+html[data-tema=escuro] .alerta{background:#2C2C2E}
+html[data-tema=escuro] .alerta.erro{background:var(--erro-fundo)}html[data-tema=escuro] .alerta.aviso{background:var(--aviso-fundo)}html[data-tema=escuro] .alerta.ok{background:var(--g-verde-bg)}
+html[data-tema=escuro] table,html[data-tema=escuro] th,html[data-tema=escuro] td{border-color:var(--borda)}
+html[data-tema=escuro] th{background:#242426;color:var(--texto-opaco)}
+html[data-tema=escuro] input,html[data-tema=escuro] select,html[data-tema=escuro] textarea{color-scheme:dark}
+/* telas de acesso (login, cadastro, trocar senha) */
+html[data-tema=escuro] .auth-pagina,html[data-tema=escuro] body:has(.auth-pagina){background:radial-gradient(900px 560px at 6% 0%,rgba(52,199,89,.16),transparent 62%),radial-gradient(820px 620px at 100% 100%,rgba(10,132,255,.16),transparent 62%),#000}
+html[data-tema=escuro] .auth-cartao,html[data-tema=escuro] .auth-cartao.largo{background:#1C1C1E;box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 28px 64px -28px rgba(0,0,0,.8)}
+html[data-tema=escuro] .auth-cartao .grupo{background:#2C2C2E;box-shadow:none}
+html[data-tema=escuro] .auth-cartao .linha:focus-within{background:rgba(118,118,128,.16)}
+html[data-tema=escuro] .auth-cartao .linha+.linha::before{background:rgba(84,84,88,.7)}
+html[data-tema=escuro] .auth-cartao .btn:not(.principal){background:rgba(118,118,128,.24);color:var(--primaria)}
+html[data-tema=escuro] .auth-logo,html[data-tema=escuro] .logo-qio{filter:brightness(1.15) saturate(1.05)}
+
+/* ---------- shell (index.html) ---------- */
+html[data-tema=escuro]:has(.barra-lateral),html[data-tema=escuro]:has(.barra-lateral) body{background:radial-gradient(900px 560px at 6% 0%,rgba(52,199,89,.14),transparent 62%),radial-gradient(820px 620px at 100% 100%,rgba(10,132,255,.14),transparent 62%),#0A0A0C}
+html[data-tema=escuro] .barra-lateral{border-color:rgba(255,255,255,.08);box-shadow:0 0 0 .5px rgba(0,0,0,.4),0 14px 36px -14px rgba(0,0,0,.7)}
+html[data-tema=escuro] .conteudo-principal{box-shadow:0 0 0 .5px rgba(255,255,255,.07),0 14px 36px -14px rgba(0,0,0,.7)}
+html[data-tema=escuro] .espaco-trabalho{background:rgba(118,118,128,.22);box-shadow:0 0 0 .5px rgba(255,255,255,.07)}
+html[data-tema=escuro] .espaco-trabalho:hover{background:rgba(118,118,128,.34)}
+html[data-tema=escuro] .item-menu:hover,html[data-tema=escuro] .grupo-cab:hover{background:rgba(118,118,128,.24)}
+html[data-tema=escuro] .item-menu:active{background:rgba(118,118,128,.34)}
+html[data-tema=escuro] .grupo-lista,html[data-tema=escuro] .tile{background:#1C1C1E;box-shadow:0 0 0 .5px rgba(255,255,255,.07)}
+html[data-tema=escuro] .tile:hover{box-shadow:0 0 0 .5px rgba(255,255,255,.1),0 16px 30px -14px rgba(0,0,0,.8)}
+html[data-tema=escuro] .linha-unidade:hover{background:rgba(118,118,128,.16)}
+html[data-tema=escuro] .modal-unidades{background:rgba(0,0,0,.5)}
+html[data-tema=escuro] .modal-conteudo{background:rgba(36,36,38,.9);box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.1)}
+html[data-tema=escuro] .avatar-usuario{color:var(--primaria)}
+html[data-tema=escuro] .botao-sair:hover{color:#FF6961;background:rgba(255,69,58,.18)}
+html[data-tema=escuro] .home-titulo{color:var(--texto-principal)}
+html[data-tema=escuro] .ic{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+
+/* ---------- contadores, etiquetas e demais detalhes que ficavam claros no escuro ---------- */
+/* contador dos filtros (chips): inativo e ativo */
+html[data-tema=escuro] .chip em{color:var(--texto-suave);background:rgba(118,118,128,.28)}
+html[data-tema=escuro] .chip:hover em{background:rgba(118,118,128,.4);color:var(--texto-opaco)}
+html[data-tema=escuro] .chip.ativo em{color:#06140D;background:var(--primaria)}
+/* etiquetas neutras e códigos */
+html[data-tema=escuro] .tag.neutra,html[data-tema=escuro] .colunas .tag,html[data-tema=escuro] .badge-cod{color:var(--texto-opaco);background:rgba(118,118,128,.28)}
+
+/* ---------- barra de rolagem: fina, sem setinhas, com respiro nas bordas ---------- */
+@supports selector(::-webkit-scrollbar){
+  :root{scrollbar-width:auto;scrollbar-color:auto}
+  ::-webkit-scrollbar{width:12px;height:12px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  ::-webkit-scrollbar-track-piece{background:transparent}
+  /* margem nas pontas de TODA rolagem (página, menu, listas, modais, tabelas): a barra não entra na curva dos cantos */
+  ::-webkit-scrollbar-track-piece:vertical:start{margin-top:12px}
+  ::-webkit-scrollbar-track-piece:vertical:end{margin-bottom:12px}
+  ::-webkit-scrollbar-track-piece:horizontal:start{margin-left:12px}
+  ::-webkit-scrollbar-track-piece:horizontal:end{margin-right:12px}
+  html::-webkit-scrollbar-track-piece:vertical:start{margin-top:22px}
+  html::-webkit-scrollbar-track-piece:vertical:end{margin-bottom:22px}
+  ::-webkit-scrollbar-thumb{background:rgba(60,60,67,.3);background-clip:padding-box;border:3px solid transparent;border-radius:999px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(60,60,67,.48);background-clip:padding-box}
+  html[data-tema=escuro] ::-webkit-scrollbar-thumb{background:rgba(235,235,245,.28);background-clip:padding-box}
+  html[data-tema=escuro] ::-webkit-scrollbar-thumb:hover{background:rgba(235,235,245,.45);background-clip:padding-box}
+}

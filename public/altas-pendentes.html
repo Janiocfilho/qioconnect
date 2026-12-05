@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altas Pendentes por Médico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+<style>
+.colunas{display:flex;flex-wrap:wrap;gap:6px}
+.colunas .tag{font-size:.7rem;color:var(--texto-opaco);background:#F1F3F2}
+.interruptor{display:inline-flex;align-items:center;gap:9px;margin:10px 0 4px;font-size:.82rem;font-weight:500;color:var(--texto-opaco);cursor:pointer}
+.interruptor input{position:absolute;opacity:0;pointer-events:none}
+.trilho{position:relative;width:34px;height:20px;background:var(--borda-forte);border-radius:var(--raio-pill);transition:background-color .2s var(--ease)}
+.trilho::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:#FFF;border-radius:50%;transition:transform .2s var(--ease)}
+.interruptor input:checked+.trilho{background:var(--primaria)}
+.interruptor input:checked+.trilho::after{transform:translateX(14px)}
+.interruptor input:focus-visible+.trilho{outline:2px solid var(--primaria);outline-offset:2px}
+#impressao{display:none}
+@media print{
+  body{background:#FFF}
+  .pagina,#toast{display:none!important}
+  #impressao{display:block}
+  .folha{page-break-after:always;font:12px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;color:#000}
+  .folha h2{font-size:16px;margin:0 0 4px}
+  .folha p{margin:0 0 10px;color:#444}
+  .folha table{font-size:11px}
+  .folha th,.folha td{border-bottom:1px solid #999;padding:3px 6px;background:none}
+}
+</style>
+</head>
+<body class="t-alt">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Altas pendentes<span>por médico</span></h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+    <div class="pilulas" data-depois hidden>
+      <button class="btn principal" id="btnExcelTodos" type="button"><i class="fa-solid fa-file-excel"></i>Baixar Excel</button>
+      <button class="btn" id="btnImprimir" type="button"><i class="fa-solid fa-print"></i>Imprimir folhas</button>
+      <button class="btn" id="btnNovo" type="button"><i class="fa-solid fa-arrow-rotate-left"></i>Novo envio</button>
+    </div>
+  </header>
+
+  <div class="grade">
+    <div class="col-principal">
+      <section data-antes class="entra" style="--i:2">
+        <div class="upload-zona" id="zona" tabindex="0" role="button" aria-label="Enviar planilha de altas pendentes">
+          <i class="fa-solid fa-file-arrow-up icone upload-icone"></i>
+          <strong class="upload-titulo">Arraste a planilha do AGHUse aqui</strong>
+          <p class="upload-desc">ou clique para escolher o arquivo (.xlsx, .xls ou .csv)</p>
+          <span class="privado"><i class="fa-solid fa-lock"></i>O arquivo é lido no seu navegador e não é enviado a nenhum servidor</span>
+          <input type="file" id="arquivo" accept=".xlsx,.xls,.csv">
+        </div>
+        <div class="alerta erro" id="erroEnvio" hidden style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span id="erroTexto"></span></div>
+      </section>
+
+      <main data-depois hidden>
+        <section class="cartao" style="--cols:40px minmax(0,1fr) 72px 80px 104px 14px">
+          <h2 class="cartao-cab"><i class="fa-solid fa-user-doctor"></i>Médicos com pendência<span class="contagem" id="contagem"></span></h2>
+          <div class="controles">
+            <label class="busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="busca" placeholder="Buscar médico" autocomplete="off"></label>
+            <div class="segmento" id="ordem" role="group" aria-label="Ordenar por">
+              <button type="button" data-o="qtd" class="ativo">Mais pendências</button>
+              <button type="button" data-o="idade">Mais antigas</button>
+              <button type="button" data-o="nome">A–Z</button>
+            </div>
+          </div>
+          <label class="interruptor"><input type="checkbox" id="comNome"><span class="trilho"></span>Nome do paciente na mensagem</label>
+          <div class="cols" aria-hidden="true"><span></span><span>Médico</span><span>Volume</span><span class="c">Mais antiga</span><span class="c">Pendentes</span><span></span></div>
+          <div class="lista" id="lista"></div>
+          <div class="vazio" id="vazio" hidden>Nenhum médico encontrado com esses filtros.</div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="col-lateral">
+      <section class="cartao" data-antes>
+        <h2 class="cartao-cab"><i class="fa-solid fa-list-check"></i>Como funciona</h2>
+        <ol class="passos">
+          <li><i class="fa-solid fa-file-arrow-up"></i><span>Envie a planilha de altas pendentes exportada do AGHUse.</span></li>
+          <li><i class="fa-solid fa-user-doctor"></i><span>As pendências são agrupadas por médico, das mais antigas às mais recentes.</span></li>
+          <li><i class="fa-brands fa-whatsapp"></i><span>Copie a mensagem pronta, envie no WhatsApp ou baixe a folha em Excel.</span></li>
+        </ol>
+        <h3 class="cartao-titulo">Colunas esperadas</h3>
+        <div class="colunas"><span class="tag">DATA</span><span class="tag">PRONTUARIO</span><span class="tag">PACIENTE</span><span class="tag">PROFISSIONAL</span><span class="tag">IDADE</span><span class="tag">AGENDA</span><span class="tag">LOCALIZACAO</span></div>
+      </section>
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-solid fa-chart-simple"></i>Resumo</h2>
+        <div class="stats" id="indicadores"></div>
+      </section>
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-regular fa-clock"></i>Prazo da pendência</h2>
+        <div class="filtros" id="filtros"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+<div id="impressao"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+const $=s=>document.querySelector(s);
+const {esc,semAcento,plural,aviso}=Tela;
+const el={zona:$("#zona"),arquivo:$("#arquivo"),indicadores:$("#indicadores"),busca:$("#busca"),ordem:$("#ordem"),comNome:$("#comNome"),filtros:$("#filtros"),lista:$("#lista"),vazio:$("#vazio"),impressao:$("#impressao")};
+const estado={grupos:[],ordem:"qtd",filtro:"todos",busca:"",maxQtd:1};
+
+/* ---------- utilitários ---------- */
+const fmt=d=>d.toLocaleDateString("pt-BR");
+const meiaNoite=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const dias=d=>Math.max(0,Math.round((meiaNoite(new Date())-meiaNoite(d))/864e5));
+const PARTICULAS=new Set(["de","da","do","das","dos","e"]);
+const nomeBonito=n=>n.toLowerCase().split(/\s+/).map((p,i)=>PARTICULAS.has(p)&&i>0?p:p.charAt(0).toUpperCase()+p.slice(1)).join(" ");
+const iniciais=n=>{const p=n.split(/\s+/).filter(x=>!PARTICULAS.has(x.toLowerCase()));return((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase()};
+const saudacao=()=>{const h=new Date().getHours();return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite"};
+
+function lerData(v){
+  if(v instanceof Date)return isNaN(v)?null:v;
+  if(typeof v==="number"){const d=new Date(Math.round((v-25569)*864e5));return isNaN(d)?null:new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())}
+  const s=String(v).trim(),m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m)return new Date(+m[3],+m[2]-1,+m[1]);
+  const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(iso)return new Date(+iso[1],+iso[2]-1,+iso[3]);
+  const d=new Date(s);return isNaN(d)?null:d;
+}
+
+Tela.topo();
+
+/* ---------- leitura da planilha (biblioteca só carrega quando precisa) ---------- */
+function carregar(f){
+  Tela.erro("");
+  const r=new FileReader();
+  r.onerror=()=>Tela.erro("Não foi possível abrir o arquivo.");
+  r.onload=async e=>{
+    try{await carregarLib(LIBS.xlsx)}catch(_){return Tela.erro("Não foi possível carregar o leitor de planilhas. Verifique a conexão.")}
+    try{
+      let wb;
+      if(/\.csv$/i.test(f.name)){
+        /* CSV: lido como texto puro (raw) para o leitor não trocar dia e mês; a data é convertida em lerData */
+        const bytes=new Uint8Array(e.target.result);
+        let txt;
+        try{txt=new TextDecoder("utf-8",{fatal:true}).decode(bytes)}catch(_){txt=new TextDecoder("windows-1252").decode(bytes)}
+        wb=XLSX.read(txt,{type:"string",raw:true});
+      }else wb=XLSX.read(e.target.result,{type:"array",cellDates:true});
+      const js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
+      let invalidas=0;
+      const linhas=js.map(o=>{const k={};for(const a in o)k[semAcento(a).trim().toUpperCase()]=o[a];return k})
+        .filter(o=>o.PROFISSIONAL&&o.DATA)
+        .map(o=>{
+          const data=lerData(o.DATA);if(!data){invalidas++;return null}
+          return{data,pront:String(o.PRONTUARIO??"").trim(),pac:String(o.PACIENTE??"").trim(),idade:o.IDADE,agenda:String(o.AGENDA??"").trim(),loc:String(o.LOCALIZACAO??"").trim(),prof:String(o.PROFISSIONAL).trim().toUpperCase()};
+        }).filter(Boolean);
+      if(!linhas.length)throw 0;
+      construir(linhas);
+      if(invalidas)aviso(`${invalidas} linha(s) com data inválida foram ignoradas`);
+    }catch(err){
+      Tela.erro("Não consegui ler a planilha. Confira se ela tem as colunas DATA, PRONTUARIO, PACIENTE e PROFISSIONAL.");
+    }
+  };
+  r.readAsArrayBuffer(f);
+}
+
+/* ---------- construção ---------- */
+function construir(linhas){
+  const m={};
+  linhas.forEach(r=>(m[r.prof]=m[r.prof]||[]).push(r));
+  estado.grupos=Object.entries(m).map(([n,l],i)=>{l.sort((a,b)=>a.data-b.data);return{id:i,n,l,old:dias(l[0].data),ini:iniciais(n),pronto:false}});
+  estado.maxQtd=Math.max(...estado.grupos.map(g=>g.l.length));
+  estado.ordem="qtd";estado.filtro="todos";estado.busca="";el.busca.value="";
+  el.ordem.querySelectorAll("button").forEach(b=>b.classList.toggle("ativo",b.dataset.o==="qtd"));
+
+  const total=linhas.length,antiga=Math.max(...estado.grupos.map(g=>g.old)),criticas=linhas.filter(r=>dias(r.data)>14).length;
+  el.indicadores.innerHTML=Tela.stats([
+    {valor:total,rotulo:"altas pendentes",destaque:true},
+    {valor:estado.grupos.length,rotulo:"médicos com pendência"},
+    {valor:antiga,rotulo:"pendência mais antiga",suf:" d"},
+    {valor:criticas,rotulo:"com mais de 14 dias",alerta:criticas>0}]);
+
+  const c={todos:estado.grupos.length,crit:0,aten:0,rec:0};
+  estado.grupos.forEach(g=>{g.old>14?c.crit++:g.old>7?c.aten++:c.rec++});
+  el.filtros.innerHTML=
+    [["todos","Todos",c.todos],["crit","Mais de 14 dias",c.crit],["aten","8 a 14 dias",c.aten],["rec","Até 7 dias",c.rec]]
+    .map(([k,t,n])=>`<button class="chip ${k==="todos"?"ativo":""}" type="button" data-f="${k}">${t}<em>${n}</em></button>`).join("");
+
+  el.lista.innerHTML=estado.grupos.map(cartao).join("");
+  ordenar();filtrar();
+  Tela.modo(true);
+  Tela.contar(el.indicadores);
+  Tela.entrar(el.lista.children,12);
+}
+
+const classeIdade=d=>d>14?"critica":d>7?"atencao":"neutra";
+function cartao(g){
+  const q=g.l.length,w=Math.max(6,Math.round(q/estado.maxQtd*100));
+  return `<article class="item" data-id="${g.id}"><button class="item-topo" type="button" aria-expanded="false" aria-controls="c${g.id}">
+    <span class="avatar" aria-hidden="true">${esc(g.ini)}</span>
+    <span class="item-info"><b>${esc(nomeBonito(g.n))}</b><small>Mais antiga: ${fmt(g.l[0].data)}</small></span>
+    <span class="barra" aria-hidden="true"><i style="--w:${w}%"></i></span>
+    <span class="tag ${classeIdade(g.old)}">${g.old} ${plural(g.old,"dia","dias")}</span>
+    <span class="tag">${q} ${plural(q,"pendente","pendentes")}</span>
+    <i class="fa-solid fa-chevron-down seta" aria-hidden="true"></i>
+  </button><div class="item-corpo" id="c${g.id}"><div class="item-interno"><div class="item-conteudo"></div></div></div></article>`;
+}
+function tabela(g){
+  return `<div class="pilulas">
+    <button class="btn principal" type="button" data-a="copiar"><i class="fa-regular fa-copy"></i>Copiar mensagem</button>
+    <button class="btn" type="button" data-a="wa"><i class="fa-brands fa-whatsapp"></i>WhatsApp</button>
+    <button class="btn" type="button" data-a="xls"><i class="fa-solid fa-file-excel"></i>Baixar Excel</button>
+  </div><div class="tabela-scroll"><table><thead><tr><th>Data</th><th>Dias</th><th>Prontuário</th><th>Paciente</th><th>Idade</th><th>Local</th></tr></thead><tbody>${
+    g.l.map(r=>`<tr><td class="num">${fmt(r.data)}</td><td class="num">${dias(r.data)}</td><td class="num">${esc(r.pront)}</td><td>${esc(r.pac)}</td><td>${esc(r.idade)}</td><td>${esc(r.loc)}</td></tr>`).join("")
+  }</tbody></table></div>`;
+}
+
+/* ---------- ordenar e filtrar (sem recriar a lista) ---------- */
+function ordenar(){
+  const cmp={
+    qtd:(a,b)=>b.l.length-a.l.length||b.old-a.old,
+    idade:(a,b)=>b.old-a.old||b.l.length-a.l.length,
+    nome:(a,b)=>a.n.localeCompare(b.n,"pt-BR")}[estado.ordem];
+  const nos=new Map([...el.lista.children].map(n=>[+n.dataset.id,n]));
+  const frag=document.createDocumentFragment();
+  [...estado.grupos].sort(cmp).forEach(g=>{const n=nos.get(g.id);if(n)frag.appendChild(n)});
+  el.lista.appendChild(frag);
+}
+function filtrar(){
+  const q=semAcento(estado.busca).toUpperCase().trim();let vis=0;
+  const nos=new Map([...el.lista.children].map(n=>[+n.dataset.id,n]));
+  estado.grupos.forEach(g=>{
+    const okBusca=!q||semAcento(g.n).includes(q);
+    const f=estado.filtro,okFiltro=f==="todos"||(f==="crit"&&g.old>14)||(f==="aten"&&g.old>7&&g.old<=14)||(f==="rec"&&g.old<=7);
+    const n=nos.get(g.id),mostra=okBusca&&okFiltro;
+    if(n&&n.hidden===mostra)n.hidden=!mostra;
+    if(mostra)vis++;
+  });
+  el.vazio.hidden=vis>0;
+  $("#contagem").textContent=`Mostrando ${vis} de ${estado.grupos.length}`;
+}
+
+/* ---------- mensagem e exportação ---------- */
+function mensagem(g){
+  const comNome=el.comNome.checked,q=g.l.length;
+  const itens=g.l.map(r=>`• ${fmt(r.data)} – prontuário ${r.pront}${comNome&&r.pac?" – "+r.pac:""}`).join("\n");
+  return `Olá, Dr(a). ${nomeBonito(g.n)}. ${saudacao()}!\n\nConsta${q>1?"m":""} ${q} alta${q>1?"s":""} pendente${q>1?"s":""} no AGHUse em seu nome (a mais antiga é de ${fmt(g.l[0].data)}, há ${g.old} dias).\n\nPedimos, por favor, que regularize no sistema assim que possível:\n\n${itens}\n\nQualquer dúvida, fale com a coordenação médica. Obrigado!`;
+}
+function copiar(t){
+  const alt=()=>{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();aviso(ok?"Mensagem copiada":"Não foi possível copiar")};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(()=>aviso("Mensagem copiada"),alt);else alt();
+}
+function folha(g){
+  const ws=XLSX.utils.json_to_sheet(g.l.map(r=>({"Data":fmt(r.data),"Dias pendente":dias(r.data),"Prontuário":r.pront,"Paciente":r.pac,"Idade":r.idade,"Agenda":r.agenda,"Localização":r.loc})));
+  ws["!cols"]=[{wch:12},{wch:14},{wch:12},{wch:38},{wch:8},{wch:22},{wch:22}];
+  return ws;
+}
+const nomeAba=n=>n.replace(/[\\\/\?\*\[\]:]/g,"").slice(0,31)||"Médico";
+const nomeArq=n=>nomeBonito(n).replace(/[^\wÀ-ÿ]+/g,"_");
+async function baixarUm(g){
+  try{await carregarLib(LIBS.xlsx)}catch(_){return aviso("Sem conexão com o leitor de planilhas")}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,folha(g),nomeAba(g.n));
+  XLSX.writeFile(wb,`altas_pendentes_${nomeArq(g.n)}.xlsx`);aviso("Excel gerado");
+}
+async function baixarTodos(){
+  try{await carregarLib(LIBS.xlsx)}catch(_){return aviso("Sem conexão com o leitor de planilhas")}
+  const wb=XLSX.utils.book_new(),usados=new Set();
+  estado.grupos.slice().sort((a,b)=>b.l.length-a.l.length).forEach(g=>{
+    let n=nomeAba(g.n),k=2;while(usados.has(n))n=nomeAba(g.n).slice(0,28)+" "+k++;
+    usados.add(n);XLSX.utils.book_append_sheet(wb,folha(g),n);
+  });
+  XLSX.writeFile(wb,"altas_pendentes_por_medico.xlsx");aviso("Excel gerado");
+}
+function imprimir(){
+  const un=Tela.unidade&&Tela.unidade.nome?` – ${esc(Tela.unidade.nome)}`:"";
+  el.impressao.innerHTML=estado.grupos.slice().sort((a,b)=>b.l.length-a.l.length).map(g=>`<div class="folha"><h2>${esc(nomeBonito(g.n))} – ${g.l.length} alta(s) pendente(s) no AGHUse</h2><p>Emitido em ${fmt(new Date())}${un}. Favor regularizar no sistema.</p><table><tr><th>Data</th><th>Prontuário</th><th>Paciente</th><th>Idade</th><th>Local</th></tr>${g.l.map(r=>`<tr><td>${fmt(r.data)}</td><td>${esc(r.pront)}</td><td>${esc(r.pac)}</td><td>${esc(r.idade)}</td><td>${esc(r.loc)}</td></tr>`).join("")}</table></div>`).join("");
+  window.print();
+  setTimeout(()=>{el.impressao.innerHTML=""},1000);
+}
+function novoEnvio(){
+  Tela.modo(false);Tela.erro("");
+  estado.grupos=[];el.lista.innerHTML="";
+}
+
+/* ---------- eventos ---------- */
+Tela.acordeao(el.lista,(card,abrir)=>{
+  const g=estado.grupos.find(x=>x.id===+card.dataset.id);
+  if(abrir&&!g.pronto){card.querySelector(".item-conteudo").innerHTML=tabela(g);g.pronto=true}
+});
+el.lista.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;
+  const g=estado.grupos.find(x=>x.id===+b.closest(".item").dataset.id),a=b.dataset.a;
+  if(a==="copiar")copiar(mensagem(g));
+  else if(a==="wa")window.open("https://wa.me/?text="+encodeURIComponent(mensagem(g)),"_blank","noopener");
+  else if(a==="xls")baixarUm(g);
+});
+let tBusca;
+el.busca.addEventListener("input",()=>{clearTimeout(tBusca);tBusca=setTimeout(()=>{estado.busca=el.busca.value;filtrar()},120)});
+el.ordem.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-o]");if(!b||b.dataset.o===estado.ordem)return;
+  estado.ordem=b.dataset.o;
+  el.ordem.querySelectorAll("button").forEach(x=>x.classList.toggle("ativo",x===b));
+  ordenar();
+});
+el.filtros.addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;
+  estado.filtro=b.dataset.f;
+  el.filtros.querySelectorAll(".chip").forEach(x=>x.classList.toggle("ativo",x===b));
+  filtrar();
+});
+$("#btnExcelTodos").onclick=baixarTodos;
+$("#btnImprimir").onclick=imprimir;
+$("#btnNovo").onclick=novoEnvio;
+Tela.upload(el.zona,el.arquivo,f=>carregar(f[0]));
+});
+</script>
+</body>
+</html>

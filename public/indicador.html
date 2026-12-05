@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consolidado de Atendimentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+<style>
+.item-conteudo td{white-space:nowrap}
+.item-conteudo td:last-child{min-width:220px;white-space:normal}
+</style>
+</head>
+<body class="t-ind">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Consolidado de<span>atendimentos</span></h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+    <div class="pilulas" data-depois hidden>
+      <button class="btn" id="btnNovo" type="button"><i class="fa-solid fa-arrow-rotate-left"></i>Novo envio</button>
+    </div>
+  </header>
+
+  <div class="grade">
+    <div class="col-principal">
+      <section data-antes class="entra" style="--i:2">
+        <div class="upload-zona" id="zona" tabindex="0" role="button" aria-label="Enviar PDFs ou planilhas do AGHUse">
+          <i class="fa-solid fa-file-arrow-up icone upload-icone"></i>
+          <strong class="upload-titulo">Arraste os arquivos do AGHUse aqui</strong>
+          <p class="upload-desc">ou clique para escolher um ou mais arquivos (.pdf, .xlsx ou .xls)</p>
+          <span class="privado"><i class="fa-solid fa-lock"></i>Os arquivos são lidos no seu navegador e não são enviados a nenhum servidor</span>
+          <span class="upload-status" id="statusEnvio" role="status"></span>
+          <input type="file" id="arquivo" accept=".pdf,.xlsx,.xls" multiple>
+        </div>
+        <div class="alerta erro" id="erroEnvio" hidden style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span id="erroTexto"></span></div>
+      </section>
+
+      <main data-depois hidden>
+        <section class="cartao" style="--cols:40px minmax(0,1fr) minmax(80px,180px) 110px 14px">
+          <h2 class="cartao-cab"><i class="fa-solid fa-cake-candles"></i>Atendimentos efetivos por faixa etária<span class="contagem" id="contagem"></span></h2>
+          <div class="controles">
+            <label class="busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="busca" placeholder="Buscar paciente, prontuário ou diagnóstico" autocomplete="off"></label>
+          </div>
+          <div class="cols" aria-hidden="true"><span></span><span>Faixa etária</span><span>Distribuição</span><span class="c">Pacientes</span><span></span></div>
+          <div class="lista" id="lista"></div>
+          <div class="vazio" id="vazio" hidden></div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="col-lateral">
+      <section class="cartao" data-antes>
+        <h2 class="cartao-cab"><i class="fa-solid fa-list-check"></i>Como funciona</h2>
+        <ol class="passos">
+          <li><i class="fa-solid fa-file-arrow-up"></i><span>Envie os PDFs ou planilhas de atendimentos do AGHUse. Vários arquivos são somados.</span></li>
+          <li><i class="fa-solid fa-user-slash"></i><span>Fichas sem diagnóstico (CID) contam como desistência.</span></li>
+          <li><i class="fa-solid fa-cake-candles"></i><span>Veja os atendimentos efetivos por faixa etária e abra cada uma para listar os pacientes.</span></li>
+        </ol>
+      </section>
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-solid fa-chart-simple"></i>Resumo</h2>
+        <div class="stats" id="resumo"></div>
+      </section>
+      <section class="cartao" data-depois hidden>
+        <h2 class="cartao-cab"><i class="fa-solid fa-file-circle-check"></i>Arquivos processados</h2>
+        <div class="arquivos" id="arquivos"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+const AnalisadorIdade = {
+  analisar(str) {
+    if (!str || str.trim() === '') return null;
+    let anos = 0, meses = 0, dias = 0, detectado = false;
+    const matchAnos = str.match(/(\d+)\s*ano/i);
+    const matchMeses = str.match(/(\d+)\s*m[eê]s/i);
+    const matchDias = str.match(/(\d+)\s*dia/i);
+    if (matchAnos) { anos = parseInt(matchAnos[1], 10); detectado = true; }
+    if (matchMeses) { meses = parseInt(matchMeses[1], 10); detectado = true; }
+    if (matchDias) { dias = parseInt(matchDias[1], 10); detectado = true; }
+    if (!detectado) {
+      const apenasNum = parseInt(str.replace(/\D/g, ''), 10);
+      return isNaN(apenasNum) ? null : apenasNum;
+    }
+    return anos + (meses / 12) + (dias / 365);
+  }
+};
+
+const AnalisadorPdf = {
+  COLUNAS: [
+    { nome: 'prontuario', min: 60, max: 124 },
+    { nome: 'nome', min: 124, max: 225 },
+    { nome: 'sexo', min: 225, max: 325 },
+    { nome: 'idade', min: 325, max: 425 },
+    { nome: 'especialidade', min: 425, max: 525 },
+    { nome: 'data', min: 525, max: 625 },
+    { nome: 'gravidade', min: 625, max: 725 },
+    { nome: 'diagnostico', min: 725, max: 900 }
+  ],
+  IGNORAR_TEXTO: new Set(['Prontuario', 'Nome Paciente', 'Sexo', 'Idade', 'Especialidade', 'Data Atendimento', 'Gravidade', 'Diagnostico', 'EMERG_GERA_RELATORIOS']),
+
+  colunaPorPosicao(x) {
+    for (const c of this.COLUNAS) if (x >= c.min && x < c.max) return c.nome;
+    return null;
+  },
+
+  async descompactar(bytes) {
+    const ds = new DecompressionStream('deflate');
+    const escritor = ds.writable.getWriter();
+    const leitor = ds.readable.getReader();
+    escritor.write(bytes);
+    escritor.close();
+    const pedacos = [];
+    while (true) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      pedacos.push(value);
+    }
+    const total = pedacos.reduce((n, c) => n + c.length, 0);
+    const saida = new Uint8Array(total);
+    let deslocamento = 0;
+    for (const c of pedacos) { saida.set(c, deslocamento); deslocamento += c.length; }
+    return saida;
+  },
+
+  async ler(arquivo) {
+    const buf = await arquivo.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let bruto = '';
+    const TAMANHO_PEDACO = 8192;
+    for (let i = 0; i < bytes.length; i += TAMANHO_PEDACO) bruto += String.fromCharCode(...bytes.subarray(i, i + TAMANHO_PEDACO));
+
+    const regexStream = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+    const todosItens = [];
+    let indicePg = 0;
+    let m;
+
+    while ((m = regexStream.exec(bruto)) !== null) {
+      const strStream = m[1];
+      const bytesStream = new Uint8Array(strStream.length);
+      for (let i = 0; i < strStream.length; i++) bytesStream[i] = strStream.charCodeAt(i) & 0xff;
+
+      let decodificado;
+      try { decodificado = await this.descompactar(bytesStream); } catch { continue; }
+
+      let txt = '';
+      for (let i = 0; i < decodificado.length; i += TAMANHO_PEDACO) txt += String.fromCharCode(...decodificado.subarray(i, i + TAMANHO_PEDACO));
+      if (!txt.includes('Tm') || !txt.includes('Tj')) continue;
+      if (txt.includes('Prontuario')) indicePg++;
+
+      let atualX = 0, atualY = 0;
+      for (const linha of txt.split('\n')) {
+        const tmM = linha.match(/^1\s+0\s+0\s+1\s+([\d.]+)\s+([\d.]+)\s+Tm/);
+        if (tmM) { atualX = parseFloat(tmM[1]); atualY = parseFloat(tmM[2]); continue; }
+
+        const tjM = linha.match(/\((.*?)\)\s*Tj/);
+        if (!tjM) continue;
+        const conteudo = tjM[1].trim();
+        if (!conteudo || this.IGNORAR_TEXTO.has(conteudo)) continue;
+        if (/^Página:/.test(conteudo)) continue;
+
+        const col = this.colunaPorPosicao(atualX);
+        if (col) todosItens.push({ pg: indicePg, y: atualY, col, txt: conteudo.replace(/\\([()\\])/g, '$1') });
+      }
+    }
+
+    if (todosItens.length === 0) throw new Error('Não foi possível ler o texto deste PDF neste ambiente.');
+
+    const mapaLinhas = new Map();
+    for (const item of todosItens) {
+      const bandaY = Math.round(item.y * 2) / 2;
+      const chave = `${item.pg}|${bandaY}`;
+      if (!mapaLinhas.has(chave)) mapaLinhas.set(chave, { pg: item.pg, y: bandaY });
+      const linha = mapaLinhas.get(chave);
+      linha[item.col] = linha[item.col] ? linha[item.col] + ' ' + item.txt : item.txt;
+    }
+
+    const linhasOrdenadas = [...mapaLinhas.values()].sort((a, b) => a.pg !== b.pg ? a.pg - b.pg : b.y - a.y);
+    const pacientes = [];
+    let atual = null;
+
+    for (const linha of linhasOrdenadas) {
+      const pron = (linha.prontuario || '').trim();
+      const limpo = pron.replace(/\s+/g, '');
+      const ehProntuario = /^\d+$/.test(limpo) && limpo.length >= 5;
+
+      if (ehProntuario) {
+        if (atual) pacientes.push(atual);
+        atual = { 
+          prontuario: pron.split(/\s+/)[0], 
+          nome: linha.nome || '',
+          sexo: linha.sexo || '', 
+          idadeStr: linha.idade || '', 
+          especialidade: linha.especialidade || '', 
+          dataAtendimento: linha.data || '',
+          gravidade: linha.gravidade || '',
+          diagnostico: linha.diagnostico || '' 
+        };
+      } else if (atual) {
+        if (linha.diagnostico) atual.diagnostico += ' ' + linha.diagnostico;
+        if (linha.nome && !atual.nome) atual.nome = linha.nome;
+        if (linha.especialidade && !atual.especialidade) atual.especialidade = linha.especialidade;
+        if (linha.idade) atual.idadeStr += ' ' + linha.idade;
+        if (linha.gravidade && !atual.gravidade) atual.gravidade = linha.gravidade;
+        if (linha.data && !atual.dataAtendimento) atual.dataAtendimento = linha.data;
+      }
+    }
+    if (atual) pacientes.push(atual);
+
+    return pacientes.map(p => {
+      const diagLimpo = p.diagnostico.replace(/\s+/g, ' ').trim();
+      const temCidValido = /\([A-Z]\d{2}/i.test(diagLimpo);
+      return {
+        prontuario: p.prontuario,
+        nome: p.nome.trim(),
+        sexo: p.sexo.trim(),
+        idadeStr: p.idadeStr.trim(),
+        idadeAnos: AnalisadorIdade.analisar(p.idadeStr),
+        especialidade: p.especialidade.replace(/\s+/g, ' ').trim(),
+        dataAtendimento: p.dataAtendimento.trim(),
+        gravidade: p.gravidade.trim(),
+        diagnostico: temCidValido ? diagLimpo : '',
+        desistente: !temCidValido
+      };
+    });
+  }
+};
+
+const AnalisadorExcel = {
+  async ler(arquivo) {
+    await carregarLib(LIBS.xlsx);
+    const buf = await arquivo.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const linhasBrutas = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    const semCabecalho = linhasBrutas.slice(2);
+    let indiceCabecalho = semCabecalho.findIndex(linha => linha.some(celula => String(celula).trim().toLowerCase() === 'prontuario'));
+    if (indiceCabecalho === -1) indiceCabecalho = 0;
+
+    const cabecalhos = semCabecalho[indiceCabecalho].map(h => String(h).trim().toUpperCase());
+    const linhasDados = semCabecalho.slice(indiceCabecalho + 1);
+    const indiceCol = nomes => cabecalhos.findIndex(h => nomes.some(n => h.includes(n)));
+    
+    const iPront = indiceCol(['PRONTUARIO', 'CD_PRONT']);
+    const iNome = indiceCol(['NOME', 'PACIENTE']);
+    const iSexo = indiceCol(['SEXO', 'GENERO', 'TP_SEXO']);
+    const iIdade = indiceCol(['IDADE', 'NR_IDADE']);
+    const iEsp = indiceCol(['ESPECIALIDADE', 'CLINICA', 'DS_LEITO']);
+    const iData = indiceCol(['DATA', 'DT_ATENDIMENTO']);
+    const iGravidade = indiceCol(['GRAVIDADE', 'CLASSIFICACAO', 'RISCO']);
+    const iDiag = indiceCol(['DIAGNOSTICO', 'CID', 'DS_CID', 'DS_PRODUTO']);
+
+    const resultado = [];
+    for (const linha of linhasDados) {
+      const textoLinha = linha.map(c => String(c)).join(' ').toLowerCase();
+      if (textoLinha.includes('total de registro')) continue;
+      if (linha.every(celula => String(celula).trim() === '')) continue;
+
+      const valPront = iPront >= 0 ? String(linha[iPront] ?? '').trim() : '';
+      if (!valPront || !/^\d+$/.test(valPront)) continue;
+
+      const valDiag = iDiag >= 0 ? String(linha[iDiag] ?? '').trim() : '';
+      const temCidValido = /\([A-Z]\d{2}/i.test(valDiag);
+
+      resultado.push({
+        prontuario: valPront,
+        nome: iNome >= 0 ? String(linha[iNome] ?? '').trim() : '',
+        sexo: iSexo >= 0 ? String(linha[iSexo] ?? '').trim() : '',
+        idadeStr: iIdade >= 0 ? String(linha[iIdade] ?? '').trim() : '',
+        idadeAnos: iIdade >= 0 ? AnalisadorIdade.analisar(String(linha[iIdade] ?? '')) : null,
+        especialidade: iEsp >= 0 ? String(linha[iEsp] ?? '').trim() : '',
+        dataAtendimento: iData >= 0 ? String(linha[iData] ?? '').trim() : '',
+        gravidade: iGravidade >= 0 ? String(linha[iGravidade] ?? '').trim() : '',
+        diagnostico: temCidValido ? valDiag : '',
+        desistente: !temCidValido
+      });
+    }
+    return resultado;
+  }
+};
+
+const Consolidador = {
+  executar(linhas) {
+    let masc = 0, fem = 0, ped = 0, clinica = 0, desistencias = 0, efetivos = 0;
+    const baldesIdade = {};
+
+    for (const r of linhas) {
+      if (r.desistente) { desistencias++; continue; }
+      efetivos++;
+
+      const sx = String(r.sexo).toUpperCase().trim();
+      if (sx === 'M' || sx.startsWith('MASC')) masc++;
+      else if (sx === 'F' || sx.startsWith('FEM')) fem++;
+
+      const idade = r.idadeAnos;
+      if (idade !== null) {
+        const balde = idade < 2 ? '0-1' : String(Math.floor(idade));
+        
+        if (!baldesIdade[balde]) {
+          baldesIdade[balde] = { quantidade: 0, pacientes: [] };
+        }
+        baldesIdade[balde].quantidade++;
+        baldesIdade[balde].pacientes.push(r);
+      }
+
+      const esp = String(r.especialidade).toUpperCase();
+      if (esp.includes('PED') || (idade !== null && idade <= 12)) ped++;
+      else clinica++;
+    }
+
+    return { total: linhas.length, efetivos, desistencias, masc, fem, ped, clinica, baldesIdade };
+  }
+};
+
+/* ---------- interface ---------- */
+const App = {
+  grupos: [],
+  consulta: '',
+  el: {},
+
+  async processarArquivos(arquivos) {
+    Tela.erro('');
+    Tela.status(`Lendo ${arquivos.length} ${Tela.plural(arquivos.length, 'arquivo', 'arquivos')}…`);
+    try {
+      let todasLinhas = [];
+      let competencia = null;
+      const itens = [];
+
+      for (const arquivo of arquivos) {
+        const extensao = arquivo.name.split('.').pop().toLowerCase();
+        const kb = (arquivo.size / 1024).toFixed(1) + ' KB';
+        try {
+          const linhas = extensao === 'pdf' ? await AnalisadorPdf.ler(arquivo) : await AnalisadorExcel.ler(arquivo);
+          if (linhas && linhas.length > 0) {
+            todasLinhas = todasLinhas.concat(linhas);
+            itens.push({ nome: arquivo.name, detalhe: kb });
+          } else {
+            itens.push({ nome: arquivo.name, detalhe: 'sem registros', erro: true });
+          }
+        } catch {
+          itens.push({ nome: arquivo.name, detalhe: 'não foi possível ler', erro: true });
+        }
+        if (!competencia) {
+          const d = new Date(arquivo.lastModified);
+          competencia = `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        }
+      }
+
+      if (todasLinhas.length === 0) throw new Error('Não foi possível extrair linhas de dados válidas dos arquivos.');
+
+      this.mostrar(Consolidador.executar(todasLinhas), itens, competencia);
+    } catch (erro) {
+      Tela.erro(`Erro ao processar: ${erro.message}`);
+    } finally {
+      Tela.status('');
+    }
+  },
+
+  mostrar(dados, itens, competencia) {
+    const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+    const { efetivos, total } = dados;
+
+    this.el.resumo.innerHTML = Tela.stats([
+      { valor: total, rotulo: 'Total de fichas', sub: 'registros lidos', destaque: true },
+      { valor: efetivos, rotulo: 'Atendimentos efetivos', sub: `${pct(efetivos, total)}% do total` },
+      { valor: dados.desistencias, rotulo: 'Desistências', sub: `${pct(dados.desistencias, total)}% do total`, alerta: dados.desistencias > 0 },
+      { valor: dados.masc, rotulo: 'Masculino', sub: `${pct(dados.masc, efetivos)}% dos efetivos` },
+      { valor: dados.fem, rotulo: 'Feminino', sub: `${pct(dados.fem, efetivos)}% dos efetivos` },
+      { valor: dados.ped, rotulo: 'Pediatria', sub: `${pct(dados.ped, efetivos)}% dos efetivos` },
+      { valor: dados.clinica, rotulo: 'Clínica geral', sub: `${pct(dados.clinica, efetivos)}% dos efetivos` }
+    ]);
+    this.el.arquivos.innerHTML = Tela.arquivos(itens);
+    Tela.periodo(`Competência ${competencia}`);
+
+    // só faixas com atendimento: "0-1" primeiro, depois idades em ordem crescente
+    const ids = Object.keys(dados.baldesIdade).sort((a, b) => (a === '0-1' ? -1 : b === '0-1' ? 1 : a - b));
+    const maxN = Math.max(...ids.map(i => dados.baldesIdade[i].quantidade), 1);
+    this.grupos = ids.map(id => ({
+      id,
+      rotulo: id === '0-1' ? '0 a 1 ano' : `${id} anos`,
+      avatar: id === '0-1' ? '0–1' : id,
+      pacientes: dados.baldesIdade[id].pacientes,
+      barra: Math.max(6, pct(dados.baldesIdade[id].quantidade, maxN)),
+      pct: pct(dados.baldesIdade[id].quantidade, efetivos)
+    }));
+
+    this.consulta = '';
+    this.el.busca.value = '';
+    this.el.lista.innerHTML = this.grupos.map((g, i) => `
+      <article class="item" data-id="${g.id}">
+        <button class="item-topo" type="button" aria-expanded="false" aria-controls="faixa-${i}">
+          <span class="avatar" aria-hidden="true">${g.avatar}</span>
+          <span class="item-info"><b>${g.rotulo}</b><small>${g.pct}% dos efetivos</small></span>
+          <span class="barra" aria-hidden="true"><i style="--w:${g.barra}%"></i></span>
+          <span class="tag"></span>
+          <i class="fa-solid fa-chevron-down seta" aria-hidden="true"></i>
+        </button>
+        <div class="item-corpo" id="faixa-${i}"><div class="item-interno"><div class="item-conteudo"></div></div></div>
+      </article>`).join('');
+    this.atualizar();
+
+    Tela.modo(true);
+    Tela.contar(this.el.resumo);
+    Tela.entrar(this.el.lista.children, 12);
+  },
+
+  /* pacientes de uma faixa que combinam com a busca */
+  filtrar(g) {
+    const q = Tela.semAcento(this.consulta).toLowerCase().trim();
+    if (!q) return g.pacientes;
+    return g.pacientes.filter(p => Tela.semAcento([p.nome, p.prontuario, p.diagnostico].join(' ')).toLowerCase().includes(q));
+  },
+
+  tabela(pacientes) {
+    const grav = v => /^(VERDE|AMARELO|VERMELHO|AZUL|LARANJA)$/i.test(v) ? `<span class="badge-grav ${v.toUpperCase()}">${Tela.esc(v)}</span>` : Tela.esc(v || '-');
+    return `<div class="tabela-scroll"><table><thead><tr><th>Prontuário</th><th>Paciente</th><th>Sexo</th><th>Idade</th><th>Especialidade</th><th>Data</th><th>Gravidade</th><th>Diagnóstico</th></tr></thead><tbody>${
+      pacientes.map(p => `<tr><td class="num">${Tela.esc(p.prontuario)}</td><td>${Tela.esc(p.nome || '-')}</td><td>${Tela.esc(p.sexo || '-')}</td><td>${Tela.esc(p.idadeStr || '-')}</td><td>${Tela.esc(p.especialidade || '-')}</td><td class="data">${Tela.esc(p.dataAtendimento || '-')}</td><td>${grav(p.gravidade)}</td><td>${Tela.esc(p.diagnostico || '-')}</td></tr>`).join('')
+    }</tbody></table></div>`;
+  },
+
+  /* aplica a busca: esconde faixas sem resultado, atualiza contagens e tabelas abertas */
+  atualizar() {
+    let faixas = 0, pacientes = 0;
+    this.grupos.forEach(g => {
+      const item = this.el.lista.querySelector(`.item[data-id="${g.id}"]`);
+      const achados = this.filtrar(g);
+      item.hidden = achados.length === 0;
+      item.querySelector('.tag').textContent = `${achados.length} ${Tela.plural(achados.length, 'paciente', 'pacientes')}`;
+      if (achados.length) { faixas++; pacientes += achados.length; }
+      if (item.classList.contains('aberto')) item.querySelector('.item-conteudo').innerHTML = this.tabela(achados);
+    });
+    this.el.contagem.textContent = `${faixas} ${Tela.plural(faixas, 'faixa', 'faixas')} · ${pacientes} ${Tela.plural(pacientes, 'paciente', 'pacientes')}`;
+    this.el.vazio.hidden = faixas > 0;
+    this.el.vazio.textContent = this.grupos.length ? 'Nenhum paciente encontrado com essa busca.' : 'Nenhum atendimento efetivo com idade informada.';
+  },
+
+  novoEnvio() {
+    this.grupos = [];
+    this.el.lista.innerHTML = '';
+    this.el.resumo.innerHTML = '';
+    this.el.arquivos.innerHTML = '';
+    Tela.periodo('');
+    Tela.erro('');
+    Tela.modo(false);
+  },
+
+  iniciar() {
+    const $ = id => document.getElementById(id);
+    this.el = { resumo: $('resumo'), arquivos: $('arquivos'), lista: $('lista'), vazio: $('vazio'), contagem: $('contagem'), busca: $('busca') };
+    Tela.topo();
+    Tela.upload($('zona'), $('arquivo'), f => this.processarArquivos(f));
+    Tela.acordeao(this.el.lista, (item, abrir) => {
+      if (!abrir) return;
+      const g = this.grupos.find(x => x.id === item.dataset.id);
+      item.querySelector('.item-conteudo').innerHTML = this.tabela(this.filtrar(g));
+    });
+    let t;
+    this.el.busca.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { this.consulta = this.el.busca.value; this.atualizar(); }, 120); });
+    $('btnNovo').addEventListener('click', () => this.novoEnvio());
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => App.iniciar());
+</script>
+</body>
+</html>

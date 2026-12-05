@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Senha de acesso — Contas Médicas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
+<script src="firebase.js"></script>
+<script src="auth.js"></script>
+</head>
+<body>
+<main class="auth-pagina">
+  <section class="auth-cartao entra" aria-labelledby="titulo">
+    <div class="auth-logo" role="img" aria-label="QIO Connect"></div>
+    <h1 class="titulo" id="titulo">Senha<span>de acesso</span></h1>
+    <p class="unidade-sub" id="intro">Troque a senha que você usa para entrar com o CPF.</p>
+
+    <div class="alerta erro" id="alerta" role="alert" hidden><i class="fa-solid fa-circle-exclamation"></i><span></span></div>
+    <div class="alerta" id="infoEmail" hidden><i class="fa-solid fa-envelope"></i><span></span></div>
+
+    <form id="form" novalidate>
+      <div class="grupos um"><section class="grupo-bloco"><div class="grupo">
+        <script>
+          document.write(Auth.htmlSenha('senha', 'Senha', 'new-password'));
+          document.write(Auth.htmlSenha('confirmar', 'Confirmar senha', 'new-password'));
+        </script>
+      </div><p class="grupo-r">Mínimo de 10 caracteres, com letras e números. Não use o CPF. Se esquecer, enviamos um link para o e-mail do cadastro.</p></section></div>
+      <div class="auth-acoes"><button class="btn principal" type="submit" id="salvar">Salvar senha</button></div>
+    </form>
+    <p class="auth-link"><a href="configuracoes.html">Voltar</a></p>
+  </section>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), A = Auth, F = A.firebase, form = $('form');
+  const f = { senha: $('senha'), conf: $('confirmar') };
+  A.ativarVerSenha(document); A.limparAoDigitar(form);
+  (async () => {
+    if (!window.fb || !fb.configurado) { A.alerta('erro', 'Firebase não configurado.'); return; }
+    await fb.pronto; if (!fb.auth.currentUser) { location.replace('login.html'); return; }
+    const r = await F.infoSenha();
+    if (!r.ok) { A.alerta('erro', r.erro || 'Não foi possível carregar.'); form.hidden = true; return; }
+    $('infoEmail').hidden = false;
+    $('infoEmail').querySelector('span').textContent = 'O e-mail do seu cadastro é ' + r.dados.email + '. Ele não pode ser trocado aqui.';
+    if (r.dados.vinculado) { $('intro').textContent = 'Informe a nova senha de acesso.'; $('salvar').textContent = 'Trocar senha'; }
+  })();
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); A.limparErros(form); A.alerta();
+    let ok = true;
+    if (f.senha.value.length < 10) { A.erroCampo(f.senha, 'A senha deve ter pelo menos 10 caracteres.'); ok = false; }
+    else if (!/[A-Za-zÀ-ÿ]/.test(f.senha.value) || !/\d/.test(f.senha.value)) { A.erroCampo(f.senha, 'A senha deve misturar letras e números.'); ok = false; }
+    if (f.senha.value !== f.conf.value) { A.erroCampo(f.conf, 'As senhas não coincidem.'); ok = false; }
+    if (!ok) return A.focarPrimeiroErro(form);
+    const b = $('salvar'); A.ocupado(b, true, 'Salvando...');
+    const r = await F.definirSenha(f.senha.value);
+    A.ocupado(b, false);
+    if (!r.ok) { if (r.campos && r.campos.senha) A.erroCampo(f.senha, r.campos.senha); else A.alerta('erro', r.erro || 'Não foi possível salvar.'); return A.focarPrimeiroErro(form); }
+    form.reset(); A.alerta('ok', 'Senha alterada. Use a nova senha na próxima vez que entrar com o CPF.'); $('salvar').textContent = 'Trocar senha';
+  });
+})();
+</script>
+</body>
+</html>

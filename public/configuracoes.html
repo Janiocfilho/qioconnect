@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configurações</title>
+<meta name="theme-color" content="#F2F2F7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+<style>
+.cfg-usuario{padding:12px 16px;gap:14px}
+.cfg-avatar{flex-shrink:0;width:52px;height:52px;display:grid;place-items:center;font-size:1.05rem;font-weight:700;color:var(--primaria);background:var(--primaria-suave);border-radius:50%;background-size:cover;background-position:center}
+.cfg-usuario .cfg-txt b{font-size:1.05rem;font-weight:600}
+.cfg-usuario .cfg-txt small{font-size:.82rem}
+.amostra{padding:12px 14px;font-size:1rem;line-height:1.4;color:var(--texto-opaco);background:var(--preenchimento);border-radius:10px}
+.rotulo-tam{display:flex;justify-content:space-between;align-items:baseline;font-size:.78rem;color:var(--texto-mudo)}
+.rotulo-tam b{font-weight:600;color:var(--texto)}
+.rodape-cfg{margin-top:-6px;text-align:center;font-size:.76rem;line-height:1.5;color:var(--texto-mudo)}
+</style>
+</head>
+<body class="t-cfg">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Configurações</h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+  </header>
+
+  <div class="cfg">
+
+    <!-- ================= Conta ================= -->
+    <section class="cfg-sec entra" style="--i:1" aria-label="Conta">
+      <div class="grupo">
+        <div class="cfg-linha cfg-usuario">
+          <div class="cfg-avatar" id="cfgAvatar" aria-hidden="true">U</div>
+          <div class="cfg-txt"><b id="cfgNome">Usuário</b><small id="cfgEmail"></small></div>
+        </div>
+        <button type="button" class="cfg-linha" id="btnConta">
+          <span class="ic-sq ic-azul"><i class="fa-solid fa-link"></i></span>
+          <span class="cfg-txt"><b>Senha de acesso</b><small>Trocar a senha usada para entrar com o CPF</small></span>
+          <span class="cfg-val"><i class="fa-solid fa-chevron-right"></i></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= Aparência ================= -->
+    <section class="cfg-sec entra" style="--i:2" aria-labelledby="tAparencia">
+      <h2 class="grupo-t" id="tAparencia">Aparência</h2>
+      <div class="grupo">
+        <div class="temas" id="temas" role="radiogroup" aria-label="Tema">
+          <button type="button" class="tema-op" role="radio" data-v="claro" aria-checked="false">
+            <span class="tema-prev tp-claro"><span class="a"></span><span class="b"></span><span class="c"></span></span>
+            Claro<span class="marca"><i class="fa-solid fa-check"></i></span>
+          </button>
+          <button type="button" class="tema-op" role="radio" data-v="escuro" aria-checked="false">
+            <span class="tema-prev tp-escuro"><span class="a"></span><span class="b"></span><span class="c"></span></span>
+            Escuro<span class="marca"><i class="fa-solid fa-check"></i></span>
+          </button>
+          <button type="button" class="tema-op" role="radio" data-v="auto" aria-checked="false">
+            <span class="tema-prev tp-auto"><span class="cam tp-claro"><span class="a"></span><span class="b"></span><span class="c"></span></span><span class="cam tp-escuro"><span class="a"></span><span class="b"></span><span class="c"></span></span></span>
+            Automático<span class="marca"><i class="fa-solid fa-check"></i></span>
+          </button>
+        </div>
+        <div class="cfg-bloco">
+          <div class="cfg-cab">
+            <span class="ic-sq ic-roxo"><i class="fa-solid fa-droplet"></i></span>
+            <span class="cfg-txt"><b>Cor de destaque</b></span>
+            <div class="cores" id="cores" role="radiogroup" aria-label="Cor de destaque">
+              <button type="button" class="cor-op" role="radio" data-v="verde" style="--cor:#1C9A66" aria-label="Verde" title="Verde"></button>
+              <button type="button" class="cor-op" role="radio" data-v="azul" style="--cor:#0A84FF" aria-label="Azul" title="Azul"></button>
+              <button type="button" class="cor-op" role="radio" data-v="roxo" style="--cor:#8B5CF6" aria-label="Roxo" title="Roxo"></button>
+              <button type="button" class="cor-op" role="radio" data-v="laranja" style="--cor:#FF9500" aria-label="Laranja" title="Laranja"></button>
+            </div>
+          </div>
+        </div>
+        <div class="cfg-bloco">
+          <div class="cfg-cab">
+            <span class="ic-sq ic-laranja"><i class="fa-solid fa-text-size"></i></span>
+            <span class="cfg-txt"><b>Tamanho do texto</b></span>
+          </div>
+          <div class="seg" id="texto" role="radiogroup" aria-label="Tamanho do texto">
+            <button type="button" role="radio" data-v="pequeno" aria-checked="false">Pequeno</button>
+            <button type="button" role="radio" data-v="padrao" aria-checked="false">Padrão</button>
+            <button type="button" role="radio" data-v="grande" aria-checked="false">Grande</button>
+            <button type="button" role="radio" data-v="enorme" aria-checked="false">Maior</button>
+          </div>
+          <div class="amostra">Assim ficará a leitura de relatórios, tabelas e listas em todo o sistema.</div>
+        </div>
+      </div>
+      <p class="grupo-r">“Automático” acompanha o modo claro ou escuro do seu aparelho.</p>
+    </section>
+
+    <!-- ================= Acessibilidade ================= -->
+    <section class="cfg-sec entra" style="--i:3" aria-labelledby="tAcess">
+      <h2 class="grupo-t" id="tAcess">Acessibilidade</h2>
+      <div class="grupo">
+        <label class="cfg-linha" for="swContraste">
+          <span class="ic-sq ic-cinza"><i class="fa-solid fa-contrast"></i></span>
+          <span class="cfg-txt"><b>Aumentar contraste</b><small>Textos e bordas mais fortes.</small></span>
+          <input type="checkbox" class="sw" id="swContraste" data-k="contraste">
+        </label>
+        <label class="cfg-linha" for="swReduzir">
+          <span class="ic-sq ic-azul"><i class="fa-solid fa-phone-portrait"></i></span>
+          <span class="cfg-txt"><b>Reduzir movimento</b><small>Menos animações e transições.</small></span>
+          <input type="checkbox" class="sw" id="swReduzir" data-k="reduzir">
+        </label>
+      </div>
+    </section>
+
+    <!-- ================= Ao entrar ================= -->
+    <section class="cfg-sec entra" style="--i:4" aria-labelledby="tInicio">
+      <h2 class="grupo-t" id="tInicio">Ao entrar</h2>
+      <div class="grupo">
+        <label class="cfg-linha" for="swUnidade">
+          <span class="ic-sq ic-verde"><i class="fa-solid fa-hospital"></i></span>
+          <span class="cfg-txt"><b>Lembrar a última unidade</b><small>Abre direto na unidade que você usou por último.</small></span>
+          <input type="checkbox" class="sw" id="swUnidade" data-k="lembrarUnidade">
+        </label>
+        <label class="cfg-linha" for="swFerr">
+          <span class="ic-sq ic-indigo"><i class="fa-solid fa-toolbox"></i></span>
+          <span class="cfg-txt"><b>Menu “Ferramentas” aberto</b><small>Mostra a lista de ferramentas expandida no menu.</small></span>
+          <input type="checkbox" class="sw" id="swFerr" data-k="ferramentasAbertas">
+        </label>
+        <div class="cfg-bloco">
+          <div class="cfg-cab">
+            <span class="ic-sq ic-laranja"><i class="fa-solid fa-house"></i></span>
+            <span class="cfg-txt"><b>Tela inicial</b></span>
+          </div>
+          <div class="seg" id="telaInicial" role="radiogroup" aria-label="Tela inicial">
+            <button type="button" role="radio" data-v="home" aria-checked="false">Início</button>
+            <button type="button" role="radio" data-v="ultima" aria-checked="false">Última tela usada</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Ajuda e sobre ================= -->
+    <section class="cfg-sec entra" style="--i:5" aria-labelledby="tAjuda">
+      <h2 class="grupo-t" id="tAjuda">Ajuda e sobre</h2>
+      <div class="grupo">
+        <button type="button" class="cfg-linha" id="btnSuporte">
+          <span class="ic-sq ic-rosa"><i class="fa-solid fa-life-ring"></i></span>
+          <span class="cfg-txt"><b>Central de suporte</b><small>Dúvidas frequentes e abertura de chamado.</small></span>
+          <span class="cfg-val"><i class="fa-solid fa-chevron-right"></i></span>
+        </button>
+        <div class="cfg-linha">
+          <span class="ic-sq ic-cinza"><i class="fa-solid fa-circle-info"></i></span>
+          <span class="cfg-txt"><b>Versão</b></span>
+          <span class="cfg-val" id="cfgVersao">1.0.0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Neste aparelho ================= -->
+    <section class="cfg-sec entra" style="--i:6" aria-labelledby="tDados">
+      <h2 class="grupo-t" id="tDados">Neste aparelho</h2>
+      <div class="grupo">
+        <button type="button" class="cfg-linha centro" id="btnRestaurar">Restaurar preferências padrão</button>
+      </div>
+      <p class="grupo-r">Volta tema, texto, cor e demais ajustes ao original. Não afeta sua conta nem seus dados.</p>
+    </section>
+
+    <section class="cfg-sec entra" style="--i:7">
+      <div class="grupo">
+        <button type="button" class="cfg-linha perigo centro" id="btnSair">Sair da conta</button>
+      </div>
+    </section>
+
+    <p class="rodape-cfg">Contas Médicas · QIO Connect</p>
+  </div>
+</div>
+
+<div class="alerta-fundo" id="alertaFundo" role="presentation">
+  <div class="alerta-ios" role="alertdialog" aria-modal="true" aria-labelledby="alTitulo" aria-describedby="alTexto">
+    <h3 id="alTitulo"></h3>
+    <p id="alTexto"></p>
+    <div class="acoes"><button type="button" id="alCancelar">Cancelar</button><button type="button" id="alOk" class="perigo">Confirmar</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+  const VERSAO = '1.0.0';            // TODO: atualizar a cada publicação
+  $('#cfgVersao').textContent = VERSAO;
+
+  /* ---- fala com o index (quando aberto dentro dele) ou age direto (quando aberto sozinho) ---- */
+  const pedir = (acao, extra) => {
+    if (window.parent !== window) { parent.postMessage(Object.assign({ cm: 'acao', acao }, extra || {}), '*'); return; }
+    if (acao === 'sair') location.href = 'login.html';
+    if (acao === 'ir') location.href = 'index.html';
+  };
+
+  /* ---- controles ↔ preferências ---- */
+  const grupoRadio = (sel, chave) => {
+    const g = $(sel);
+    g.addEventListener('click', e => {
+      const b = e.target.closest('[role=radio]'); if (!b) return;
+      Prefs.set({ [chave]: b.dataset.v });
+    });
+    g.addEventListener('keydown', e => {                 // setas movem a seleção, como no iOS/ARIA
+      if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+      const bs = [...g.querySelectorAll('[role=radio]')], i = bs.indexOf(document.activeElement); if (i < 0) return;
+      e.preventDefault();
+      const n = bs[(i + (/Right|Down/.test(e.key) ? 1 : bs.length - 1)) % bs.length];
+      n.focus(); n.click();
+    });
+  };
+  grupoRadio('#temas', 'tema'); grupoRadio('#cores', 'acento'); grupoRadio('#texto', 'texto'); grupoRadio('#telaInicial', 'telaInicial');
+  $$('input.sw').forEach(i => i.addEventListener('change', () => Prefs.set({ [i.dataset.k]: i.checked })));
+
+  const marcar = (sel, valor) => $$(sel + ' [role=radio]').forEach(b => {
+    const on = b.dataset.v === valor; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+  });
+  const usuario = u => {
+    u = u || Prefs.usuario() || {};
+    const nome = u.nome || 'Usuário';
+    $('#cfgNome').textContent = nome; $('#cfgEmail').textContent = u.email || '';
+    const av = $('#cfgAvatar');
+    if (u.foto) { av.textContent = ''; av.style.backgroundImage = "url('" + String(u.foto).replace(/'/g, '%27') + "')"; }
+    else { av.style.backgroundImage = ''; av.textContent = nome.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase(); }
+  };
+  const pintar = p => {
+    marcar('#temas', p.tema); marcar('#cores', p.acento); marcar('#texto', p.texto); marcar('#telaInicial', p.telaInicial);
+    $$('input.sw').forEach(i => { i.checked = !!p[i.dataset.k]; });
+    usuario();
+  };
+  Prefs.aoMudar(pintar); pintar(Prefs.get());
+
+  /* ---- ações ---- */
+  $('#btnSuporte').addEventListener('click', () => pedir('ir', { tela: 'suporte' }));
+
+  /* ---- alerta de confirmação ---- */
+  const fundo = $('#alertaFundo'); let aoOk = null, voltar = null;
+  const abrirAlerta = (titulo, texto, rotuloOk, fn, perigo) => {
+    $('#alTitulo').textContent = titulo; $('#alTexto').textContent = texto;
+    const ok = $('#alOk'); ok.textContent = rotuloOk; ok.classList.toggle('perigo', perigo !== false);
+    aoOk = fn; voltar = document.activeElement; fundo.classList.add('on'); $('#alCancelar').focus();
+  };
+  const fecharAlerta = () => { fundo.classList.remove('on'); aoOk = null; if (voltar && voltar.focus) voltar.focus(); };
+  $('#alCancelar').addEventListener('click', fecharAlerta);
+  $('#alOk').addEventListener('click', () => { const f = aoOk; fecharAlerta(); if (f) f(); });
+  fundo.addEventListener('click', e => { if (e.target === fundo) fecharAlerta(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fundo.classList.contains('on')) fecharAlerta(); });
+
+  $('#btnRestaurar').addEventListener('click', () => abrirAlerta('Restaurar preferências?',
+    'Tema, cor, tamanho do texto e demais ajustes voltarão ao padrão.', 'Restaurar',
+    () => { Prefs.restaurar(); Tela.aviso('Preferências restauradas'); }, true));
+  $('#btnConta').addEventListener('click', () => { location.href = 'conta.html'; });
+  $('#btnSair').addEventListener('click', () => abrirAlerta('Sair da conta?', 'Você precisará entrar novamente para usar o sistema.', 'Sair', () => pedir('sair'), true));
+
+  Tela.topo();
+  Tela.entrar(document.querySelectorAll('.cfg-sec'), 8);
+})();
+</script>
+</body>
+</html>

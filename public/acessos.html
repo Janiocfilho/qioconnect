@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistemas e Acessos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+<script src="lib.js"></script>
+<style>
+.acessos{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px}
+.acesso{display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none;transition:border-color .2s var(--ease),background-color .2s var(--ease)}
+.acesso:hover{background:var(--primaria-fundo);border-color:var(--primaria)}
+.acesso h2{font-size:1rem;font-weight:600}
+.acesso p{margin-top:2px;font-size:.84rem;color:var(--texto-opaco)}
+.acesso>div{flex:1;min-width:0}
+.acesso>.fa-arrow-up-right-from-square{font-size:.8rem;color:var(--texto-mudo)}
+.acesso:hover>.fa-arrow-up-right-from-square{color:var(--primaria)}
+</style>
+</head>
+<body class="t-ace">
+<div class="pagina">
+  <header class="topo">
+    <div class="entra">
+      <div class="data-hoje" id="dataHoje"></div>
+      <h1 class="titulo">Sistemas<span>&amp; acessos</span></h1>
+      <p class="unidade-sub" id="unidadeSub"></p>
+    </div>
+  </header>
+
+  <div class="acessos">
+    <a class="cartao acesso entra" style="--i:2" href="https://aghuse.sesab.ba.gov.br" target="_blank" rel="noopener">
+      <i class="fa-solid fa-hospital-user icone"></i>
+      <div><h2>AGHUse</h2><p>Aplicativo de Gestão para Hospitais Universitários e Prontuário Eletrônico.</p></div>
+      <i class="fa-solid fa-arrow-up-right-from-square"></i>
+    </a>
+    <a class="cartao acesso entra" style="--i:3" href="https://sigtap.datasus.gov.br" target="_blank" rel="noopener">
+      <i class="fa-solid fa-database icone"></i>
+      <div><h2>SIGTAP / DATASUS</h2><p>Tabela Unificada de Procedimentos, Medicamentos e OPM do SUS.</p></div>
+      <i class="fa-solid fa-arrow-up-right-from-square"></i>
+    </a>
+  </div>
+</div>
+<script>Tela.topo();</script>
+</body>
+</html>
