@@ -69,6 +69,7 @@ window.TI = (function () {
 .ti-sw:checked{background:var(--primaria)}.ti-sw:checked::after{transform:translateX(18px)}
 .ti-sw:focus-visible{outline:2px solid var(--primaria);outline-offset:2px}
 .ti-ret:not(:empty){margin-top:16px}
+.ti-err:not(:empty){margin:0 0 16px}.ti-sh-corpo .linha.ti-invalido{box-shadow:inset 3px 0 0 var(--erro)}.ti-sh-corpo .linha.ti-invalido label{color:var(--erro)}
 .ti-acoes{margin-top:18px}.ti-acoes .btn{width:100%;justify-content:center;padding:13px 16px;font-size:1rem;border-radius:12px}
 .ti-perigo{margin-top:18px}.ti-perigo .ti-linha{justify-content:center;gap:8px;color:var(--erro);font-weight:500}.ti-perigo .ti-linha:hover{background:var(--erro-fundo)}
 .ti-vazio{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 24px;text-align:center;color:var(--texto-mudo);font-size:.88rem}
@@ -202,18 +203,25 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
   /* ---- folhas (Novo acesso, Convite) ---- */
   function modal(titulo, corpo, aoEnviar, rotuloEnviar) {
     const m = document.createElement('div'); m.className = 'ti-modal';
-    m.innerHTML = `<form class="ti-sheet" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><div class="ti-sh-cab"><button class="ti-txt-btn" type="button" data-x>Fechar</button><h3>${esc(titulo)}</h3><button class="ti-txt-btn forte" type="submit">${esc(rotuloEnviar)}</button></div><div class="ti-sh-corpo">${corpo}<div class="ti-ret" id="tiRet"></div></div></form>`;
+    m.innerHTML = `<form class="ti-sheet" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><div class="ti-sh-cab"><button class="ti-txt-btn" type="button" data-x>Fechar</button><h3>${esc(titulo)}</h3><button class="ti-txt-btn forte" type="submit">${esc(rotuloEnviar)}</button></div><div class="ti-sh-corpo"><div class="ti-ret ti-err" id="tiErr" role="alert"></div>${corpo}<div class="ti-ret" id="tiRet"></div></div></form>`;
     document.body.appendChild(m);
-    const f = m.querySelector('form'), ret = m.querySelector('#tiRet'), enviar = f.querySelector('[type=submit]'), fechar = f.querySelector('[data-x]');
+    const f = m.querySelector('form'), ret = m.querySelector('#tiRet'), err = m.querySelector('#tiErr'), enviar = f.querySelector('[type=submit]'), fechar = f.querySelector('[data-x]');
     const sair = () => { document.removeEventListener('keydown', tecla); m.remove(); };
     const tecla = e => { if (e.key === 'Escape') sair(); };
     document.addEventListener('keydown', tecla);
     m.addEventListener('click', e => { if (e.target === m || e.target === fechar) sair(); });
     f.addEventListener('submit', async e => {
-      e.preventDefault(); enviar.disabled = true; ret.innerHTML = '';
-      const r = await aoEnviar(f);
+      e.preventDefault(); enviar.disabled = true; ret.innerHTML = ''; err.innerHTML = ''; f.querySelectorAll('.ti-invalido').forEach(x => x.classList.remove('ti-invalido'));
+      let r; try { r = await aoEnviar(f); } catch (x) { console.error(x); r = { ok: false, dados: { erro: 'Falha ao salvar. Confira a conexão e tente de novo.' } }; }
       if (r.ok && r.fechar) { sair(); if (r.depois) r.depois(); return; }
-      if (!r.ok) { enviar.disabled = false; const c = r.dados.campos ? ' ' + Object.values(r.dados.campos).map(esc).join(' ') : ''; ret.innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro || 'Não foi possível concluir.') + c); return; }
+      if (!r.ok) {
+        enviar.disabled = false; const campos = (r.dados && r.dados.campos) || {}, c = Object.keys(campos).length ? ' ' + Object.values(campos).map(esc).join(' ') : '';
+        err.innerHTML = aviso('erro', 'fa-circle-exclamation', esc((r.dados && r.dados.erro) || 'Não foi possível concluir.') + c);   /* no topo da folha: no fim ficava fora da tela */
+        let primeiro = null;
+        Object.keys(campos).forEach(k => { const el = f.elements[k]; if (el && el.closest) { const l = el.closest('.linha'); if (l) l.classList.add('ti-invalido'); primeiro = primeiro || el; } });
+        err.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (primeiro && primeiro.focus) primeiro.focus({ preventScroll: true });
+        return;
+      }
       enviar.style.visibility = 'hidden'; fechar.textContent = 'Concluir'; ret.innerHTML = r.html;
       const cp = ret.querySelector('[data-copiar]'); if (cp) cp.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copiar).then(() => Tela.aviso('Copiado'), () => Tela.aviso('Não foi possível copiar')); });
       if (r.depois) r.depois();
