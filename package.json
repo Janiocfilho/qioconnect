@@ -2,7 +2,7 @@
   "name": "contas-medicas-backend",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": "20.x" },
+  "engines": { "node": "26.x" },
   "scripts": {
     "semear": "node scripts/semear-dados.js",
     "semear:recalcular": "node scripts/semear-dados.js --recalcular",
