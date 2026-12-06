@@ -71,28 +71,51 @@ window.TI = (function () {
   const rotuloU = u => [PERFIS[u.perfil] || u.perfil, u.ferramentas.length + ' ferramenta' + (u.ferramentas.length === 1 ? '' : 's'), u.status !== 'ativo' ? u.status : ''].filter(Boolean).join(' · ');
 
   /* ---- Permissões ---- */
+  /* esqueleto da lista de usuários (aparece no mesmo instante em que a aba abre) */
+  const ESQ_USUARIOS = Array.from({ length: 6 }, (_, i) => `<div class="ti-u sk" aria-hidden="true"><span class="ti-av sk-b"></span><span class="ti-tx"><span class="sk-b" style="width:${[58, 46, 64, 40, 52, 44][i]}%;height:13px"></span><span class="sk-b" style="width:${[34, 28, 38, 30, 26, 32][i]}%;height:10px;margin-top:7px"></span></span></div>`).join('');
+  /* a lista da aba Permissões é só de memória (tem dados pessoais); passar o mouse na aba já começa a buscá-la */
+  const cachePerm = new Map(); let aquecida = null;
+  function aquecerPermissoes() { if (!aquecida && !cachePerm.has('')) aquecida = API.usuarios('').then(r => { if (r.ok) cachePerm.set('', r.dados); aquecida = null; return r; }); return aquecida; }
+
   function montarPermissoes(painel, recarregar) {
     painel.innerHTML = `<div class="ti-grade">
       <div class="ti-col">
         <label class="busca-ios"><i class="fa-solid fa-magnifying-glass"></i><input id="tiBusca" type="search" placeholder="Buscar por nome ou CPF completo" aria-label="Buscar usuário" autocomplete="off"></label>
         <h3 class="grupo-t ti-gt">Usuários</h3>
-        <div class="grupo ti-lista" id="tiUsers"></div>
+        <div class="grupo ti-lista" id="tiUsers" aria-busy="true">${ESQ_USUARIOS}</div>
       </div>
       <div class="ti-col" id="tiEd">${vazioEditor()}</div>
     </div>`;
-    let sel = null, ferr = [], lista = [];
+    let sel = null, ferr = FERRAMENTAS, lista = [], seq = 0;   /* ferr já começa com a lista guardada: o editor nunca abre sem ferramentas */
 
-    const carregar = async () => {
-      const r = await API.usuarios($('#tiBusca').value.trim());
-      if (!r.ok) { $('#tiUsers').innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar.')}</p>`; return; }
-      lista = r.dados;
-      $('#tiUsers').innerHTML = lista.length
-        ? lista.map(u => `<button type="button" class="ti-u${sel && sel.id === u.id ? ' ativo' : ''}" data-id="${esc(u.id)}"><span class="ti-av">${esc(iniciais(u.nome))}</span><span class="ti-tx"><span class="ti-nm">${esc(u.nome)}</span><span class="ti-sub">${esc(rotuloU(u))}</span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`).join('')
-        : '<p class="vazio">Nenhum usuário encontrado.</p>';
+    const linhaU = u => `<button type="button" class="ti-u${sel && sel.id === u.id ? ' ativo' : ''}" data-id="${esc(u.id)}"><span class="ti-av">${esc(iniciais(u.nome))}</span><span class="ti-tx"><span class="ti-nm">${esc(u.nome)}</span><span class="ti-sub">${esc(rotuloU(u))}</span></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`;
+    const desenhar = (dados, q, animar) => {
+      lista = dados; const cx = $('#tiUsers'), antes = new Set([...cx.querySelectorAll('.ti-u[data-id]')].map(n => n.dataset.id));
+      cx.innerHTML = lista.length ? lista.map(linhaU).join('') : `<p class="vazio aparece">${q ? 'Nenhum usuário encontrado para esta busca.' : 'Nenhum usuário encontrado.'}</p>`;
+      Tela.entrar([...cx.querySelectorAll('.ti-u')].filter(n => animar || !antes.has(n.dataset.id)), 12);
+    };
+    /* silencioso = refresca sem esqueleto nem animação (depois de salvar/excluir) */
+    const carregar = async silencioso => {
+      const q = $('#tiBusca').value.trim(), meu = ++seq, cx = $('#tiUsers');
+      let mostrou = false;
+      if (!silencioso) {
+        if (cachePerm.has(q)) { desenhar(cachePerm.get(q), q, true); mostrou = true; }          /* o que já se sabe aparece na hora */
+        else if (cx.querySelector('.ti-u:not(.sk)')) cx.classList.add('carregando');             /* a lista anterior fica esmaecida */
+        else cx.innerHTML = ESQ_USUARIOS;
+        cx.setAttribute('aria-busy', 'true');
+      }
+      const r = await ((!q && aquecida) || API.usuarios(q));
+      if (meu !== seq) return;                                                                     /* resposta de uma busca antiga: descarta */
+      cx.classList.remove('carregando'); cx.setAttribute('aria-busy', 'false');
+      if (!r.ok) { if (!mostrou) cx.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar.')}</p>`; return; }
+      const mudou = JSON.stringify(r.dados) !== JSON.stringify(lista);
+      cachePerm.set(q, r.dados);
+      if (mostrou && !mudou) return;                                                               /* nada mudou: não mexe na tela */
+      desenhar(r.dados, q, !silencioso);
     };
 
     const editor = u => {
-      sel = u;
+      sel = u; $('#tiEd').classList.remove('aparece'); void $('#tiEd').offsetWidth; $('#tiEd').classList.add('aparece');
       $('#tiEd').innerHTML = `
         <div class="grupo"><div class="ti-cab"><span class="ti-av g">${esc(iniciais(u.nome))}</span><div class="ti-tx"><span class="ti-nm">${esc(u.nome)}</span><span class="ti-sub">${esc(rotuloU(u))}</span></div></div></div>
         <h3 class="grupo-t ti-gt">Perfil</h3>
@@ -118,9 +141,10 @@ window.TI = (function () {
         const motivo = $('#tiMotivo').value.trim(), perfil = $('#tiPerfil .ativo').dataset.v, ids = [...document.querySelectorAll('#tiFerr input:checked')].map(c => c.value);
         if (!motivo) { $('#tiRet').innerHTML = aviso('erro', 'fa-circle-exclamation', 'Informe o motivo da alteração.'); $('#tiMotivo').focus(); return; }
         if (!(await confirmar({ titulo: 'Alterar permissões?', texto: 'As permissões de ' + u.nome + ' serão alteradas.', ok: 'Alterar' }))) return;
-        const b = $('#tiSalvar'); b.disabled = true; const r = await API.salvarPermissoes(u.id, { perfil, ferramentas: ids, motivo }); b.disabled = false;
+        const b = $('#tiSalvar'), rot = b.innerHTML; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.innerHTML = '<span class="spinner" aria-hidden="true"></span> Salvando…';
+        const r = await API.salvarPermissoes(u.id, { perfil, ferramentas: ids, motivo }); b.disabled = false; b.removeAttribute('aria-busy'); b.innerHTML = rot;
         if (!r.ok) { $('#tiRet').innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro)); return; }
-        Tela.aviso('Permissões salvas'); u.perfil = perfil; u.ferramentas = ids; await carregar(); editor(u);
+        Tela.aviso('Permissões salvas'); u.perfil = perfil; u.ferramentas = ids; cachePerm.clear(); desenhar(lista, $('#tiBusca').value.trim(), false); editor(u); carregar(true);
       });
 
       const ex = $('#tiExcluir');
@@ -128,17 +152,17 @@ window.TI = (function () {
         if (!(await confirmar({ titulo: 'Excluir conta?', texto: 'A conta de ' + u.nome + ' será apagada do banco de dados e deixará de aparecer no painel. Isso não pode ser desfeito.', ok: 'Excluir', perigo: true }))) return;
         ex.disabled = true; ex.querySelector('span').textContent = 'Excluindo…'; const r = await API.excluir(u.id); ex.disabled = false; ex.querySelector('span').textContent = 'Excluir conta';
         if (!r.ok) { $('#tiRet').innerHTML = aviso('erro', 'fa-circle-exclamation', esc(r.dados.erro || 'Não foi possível excluir.')); return; }
-        Tela.aviso('Conta excluída'); sel = null; $('#tiEd').innerHTML = vazioEditor(); await carregar(); if (recarregar) recarregar();
+        Tela.aviso('Conta excluída'); sel = null; $('#tiEd').innerHTML = vazioEditor(); cachePerm.clear(); desenhar(lista.filter(x => x.id !== u.id), $('#tiBusca').value.trim(), false); carregar(true); if (recarregar) recarregar();
       });
     };
 
     $('#tiUsers').addEventListener('click', e => {
       const b = e.target.closest('.ti-u'); if (!b) return;
       const u = lista.find(x => x.id === b.dataset.id); if (!u) return;
-      editor(u); carregar();
+      editor(u); $('#tiUsers').querySelectorAll('.ti-u').forEach(x => x.classList.toggle('ativo', x === b));   /* só troca a marcação: não rebusca a lista */
       if (matchMedia('(max-width:820px)').matches) $('#tiEd').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    let t; $('#tiBusca').addEventListener('input', () => { clearTimeout(t); t = setTimeout(carregar, 250); });
+    let t; $('#tiBusca').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => carregar(), 220); });
     API.ferramentas().then(r => { ferr = r.dados; }); carregar();
   }
 
@@ -284,6 +308,8 @@ window.TI = (function () {
       painel.classList.remove('entra'); void painel.offsetWidth; painel.classList.add('entra');
       if (!painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); }
     });
+    const aq = e => { const b = e.target.closest && e.target.closest('button[data-a=per]'); if (b && !painel.dataset.ok) aquecerPermissoes(); };
+    abas.addEventListener('pointerover', aq); abas.addEventListener('pointerdown', aq);
     const s = await sessao;
     if (!s.ok || s.dados.perfil !== 'ti') { bloquear(s); return false; }   /* nega por padrão */
     MEU_UID = s.dados.uid || '';

@@ -95,3 +95,10 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}
 
 /* botão "Carregar mais" ocupado */
 .btn[aria-busy=true]{pointer-events:none;opacity:.75}
+
+/* Permissões: esqueleto e estados de carregamento */
+.ti-u.sk{pointer-events:none;cursor:default}.ti-u.sk:hover{background:transparent}
+.ti-u.sk .ti-av{background:var(--fundo-sutil);animation:skBrilho 1.4s linear infinite}
+.ti-lista{transition:opacity .15s var(--ease)}.ti-lista.carregando{opacity:.5;pointer-events:none}
+#tiEd.aparece{animation:subir .3s var(--ease) both}
+.btn .spinner{margin-right:2px}
