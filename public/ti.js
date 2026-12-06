@@ -226,6 +226,8 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
       const cp = ret.querySelector('[data-copiar]'); if (cp) cp.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copiar).then(() => Tela.aviso('Copiado'), () => Tela.aviso('Não foi possível copiar')); });
       if (r.depois) r.depois();
     });
+    /* listas no estilo iOS do resto do site (lista flutuante / folha no celular) no lugar do <select> nativo */
+    if (window.Auth && Auth.selecionar) f.querySelectorAll('select').forEach(sl => { try { Auth.selecionar(sl); } catch (e) { /* fica o nativo */ } });
     const p = f.querySelector('input,select'); if (p) p.focus();
     return f;
   }
@@ -272,6 +274,10 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
   const GRAUS = ['Fundamental incompleto', 'Fundamental completo', 'Médio incompleto', 'Médio completo', 'Técnico', 'Superior incompleto', 'Superior completo', 'Pós-graduação', 'Mestrado', 'Doutorado'];
   const maskCpf = v => String(v || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
   const maskTel = v => String(v || '').replace(/^(\d\d)(\d{5})(\d{4})$/, '($1) $2-$3').replace(/^(\d\d)(\d{4})(\d{4})$/, '($1) $2-$3');
+  const isoParaBr = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v).split('-').reverse().join('/') : String(v || '');
+  const fmtData = v => { const d = String(v || '').replace(/\D/g, '').slice(0, 8); return d.slice(0, 2) + (d.length > 2 ? '/' + d.slice(2, 4) : '') + (d.length > 4 ? '/' + d.slice(4) : ''); };
+  /* dd/mm/aaaa -> aaaa-mm-dd; '' se vazio; null se a data não existe */
+  const brParaIso = v => { v = String(v || '').trim(); if (!v) return ''; const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); if (!m) return null; const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); return d.getUTCFullYear() === +m[3] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[1] ? m[3] + '-' + m[2] + '-' + m[1] : null; };
   const maskCep = v => String(v || '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
   /* [campo, rótulo, tipo, opções]: tipo = texto | data | num | email | lista */
   const GRUPOS_FICHA = [
@@ -286,7 +292,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
 
   /* ficha = dados atuais ({} se o acesso não tem ficha); unidades = [[id, nome], ...]; aoSalvar(dados) recebe { ficha, usuario, alterados } */
   function editarFicha({ ficha, usuario, unidades, aoSalvar }) {
-    const f0 = Object.assign({}, ficha || {}), mask = { cpf: maskCpf, telefone: maskTel, cep: maskCep };
+    const f0 = Object.assign({}, ficha || {}), mask = { cpf: maskCpf, telefone: maskTel, cep: maskCep, dataNascimento: isoParaBr, dataInicio: isoParaBr };
     f0.nome = f0.nome || (usuario && usuario.nome) || ''; f0.unidade = f0.unidade || (usuario && usuario.unidade) || ''; f0.vinculo = f0.vinculo || (usuario && usuario.vinculo) || '';
     f0.matricula = f0.matriculaDerivadaDoCpf ? '' : (f0.matricula || '');
     const opcoes = (lista, atual, req) => `<option value="">${req ? 'Selecione' : '—'}</option>` + lista.map(o => { const [v, n] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(n)}</option>`; }).join('');
@@ -297,20 +303,27 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
         if (v && !ops.some(o => (Array.isArray(o) ? o[0] : o) === v)) ops.push([v, v]);
         return `<select id="tiN_${k}" name="${k}"${r}>${opcoes(ops, v, req)}</select>`;
       }
-      if (tipo === 'data') return `<input id="tiN_${k}" name="${k}" type="date" value="${esc(v)}">`;
+      if (tipo === 'data') return `<input id="tiN_${k}" name="${k}" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" value="${esc(v)}" autocomplete="off" data-data>`;
       if (tipo === 'email') return `<input id="tiN_${k}" name="${k}" type="email" value="${esc(v)}" maxlength="254"${r} autocomplete="off">`;
       if (k === 'matricula') return `<input id="tiN_${k}" name="${k}" value="${esc(v)}" maxlength="20" placeholder="Vazio = início do CPF" autocomplete="off">`;
       return `<input id="tiN_${k}" name="${k}" value="${esc(v)}" maxlength="160"${tipo === 'num' ? ' inputmode="numeric"' : ''}${r} autocomplete="off">`;
     };
     const corpo = GRUPOS_FICHA.map(([titulo, cs]) => `<h3 class="grupo-t">${titulo}</h3><div class="grupo">${cs.map(c => campo(c[0], c[1], entrada(c))).join('')}</div>`).join('')
       + '<p class="grupo-r">A senha de acesso não muda. Alterar o CPF ou o e-mail muda também o que a pessoa usa para entrar e recuperar a senha.</p>';
-    modal('Editar ficha', corpo, async f => {
-      const dados = {}; GRUPOS_FICHA.forEach(g => g[1].forEach(([k]) => { dados[k] = f.elements[k].value.trim(); }));
+    const folha = modal('Editar ficha', corpo, async f => {
+      const dados = {}, invalidas = {};
+      GRUPOS_FICHA.forEach(g => g[1].forEach(([k, rot, tipo]) => {
+        const v = f.elements[k].value.trim();
+        if (tipo === 'data') { const iso = brParaIso(v); if (iso === null) invalidas[k] = rot + ': data inválida, use dd/mm/aaaa.'; dados[k] = iso || ''; } else dados[k] = v;
+      }));
+      if (Object.keys(invalidas).length) return { ok: false, dados: { erro: 'Revise os campos destacados.', campos: invalidas } };
       const r = await API.editarFicha(usuario.id, dados);
       if (!r.ok) { if (r.dados.campos) r.dados.campos = Object.fromEntries(Object.entries(r.dados.campos).map(([k, m]) => [k, (ROTULO_CAMPO[k] || k) + ': ' + m])); return r; }
       Tela.aviso(r.dados.alterados.length ? 'Ficha atualizada' : 'Nenhuma alteração');
       return { ok: true, fechar: true, depois: () => { if (r.dados.alterados.length) aoSalvar(r.dados); } };
     }, 'Salvar');
+    /* a data se formata sozinha enquanto digita: 25122026 -> 25/12/2026 */
+    folha.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-data]')) e.target.value = fmtData(e.target.value); });
   }
 
   async function iniciar(opcoes) {
