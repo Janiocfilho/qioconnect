@@ -99,18 +99,19 @@ window.Auth = (function () {
       try { if (window.fb && fb.configurado) { await fb.pronto; if (fb.auth.currentUser) await fb.auth.signOut(); } } catch (e) { /* segue */ }
       return { ok: true };
     },
-    /* lista de unidades: responde na hora (última lista salva ou a embutida) e atualiza pelo Firestore em segundo plano */
+    /* lista de unidades: responde na hora (última lista salva ou a embutida). O Firestore (SDK pesado) só é consultado quando a
+       lista guardada tem mais de 12 h, e com a tela livre, para não competir com o carregamento da página. */
     async unidades() {
-      let l = null;
-      try { l = JSON.parse(localStorage.getItem('cm_unidades') || 'null'); } catch (e) { /* sem cache */ }
-      if (!Array.isArray(l) || !l.length) l = UNIDADES;
-      if (window.fb && fb.configurado) (async () => {
+      let l = null, t = 0;
+      try { l = JSON.parse(localStorage.getItem('cm_unidades') || 'null'); t = +localStorage.getItem('cm_unidades_t') || 0; } catch (e) { /* sem cache */ }
+      if (!Array.isArray(l) || !l.length) { l = UNIDADES; t = 0; }
+      if (window.fb && fb.configurado && Date.now() - t > 43200000) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(async () => {
         try {
           const s = await (await fb.firestore()).collection('unidades').get();
           const n = s.docs.map(d => ({ id: d.id, nome: d.data().nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-          if (n.length) localStorage.setItem('cm_unidades', JSON.stringify(n));
+          if (n.length) { localStorage.setItem('cm_unidades', JSON.stringify(n)); localStorage.setItem('cm_unidades_t', String(Date.now())); }
         } catch (e) { /* fica com a lista atual */ }
-      })();
+      }, { timeout: 8000 });
       return { ok: true, dados: l };
     }
   };

@@ -14,7 +14,7 @@ for (const a of arquivos) test('rota ' + a, async () => {
   const r1 = resp(); await h({ method: 'PUT', headers: {}, query: {} }, r1);
   assert.strictEqual(r1.c, 405);
   const r2 = resp(); process.env.FIREBASE_PROJECT_ID = 'x'; process.env.FIREBASE_CLIENT_EMAIL = 'x@x'; process.env.FIREBASE_PRIVATE_KEY = 'k';
-  await h({ method: ['sessao','resumo','usuarios','ficha','auditoria','vincular'].some(n => a.includes(n)) ? 'GET' : 'POST', headers: {}, query: {}, body: {} }, r2);
+  await h({ method: ['sessao','resumo','usuarios','ficha','auditoria','vincular','painel'].some(n => a.includes(n)) ? 'GET' : 'POST', headers: {}, query: {}, body: {} }, r2);
   assert.strictEqual(r2.c, ['entrar.js', 'recuperar.js', 'cadastro.js'].includes(a) ? 400 : 401); assert.strictEqual(r2.b.ok, false);
 });
 

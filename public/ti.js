@@ -10,19 +10,23 @@ window.TI = (function () {
   const VINCULOS = ['Estatutário', 'REDA', 'CLT', 'Cargo comissionado', 'Cedido', 'Terceirizado', 'Cooperado', 'Residente', 'Estagiário', 'Voluntário'];
   let MEU_UID = '';
   let FERRAMENTAS = FERR_PADRAO.map(([id, nome]) => ({ id, nome }));
+  try { const c = JSON.parse(localStorage.getItem('cm_ferramentas') || 'null'); if (c && Array.isArray(c.l) && c.l.length) FERRAMENTAS = c.l; } catch (e) { /* lista embutida */ }
   const PRESET = { usuario: ['filtro', 'indicador', 'acessos'], ti: FERR_PADRAO.map(f => f[0]) };
   const aviso = (tipo, icone, msg) => `<div class="alerta ${tipo}"><i class="fa-solid ${icone}"></i><span>${msg}</span></div>`;
   const iniciais = n => String(n || '').split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
 
   const API = {
     sessao: () => Api.get('ti/sessao'),
-    /* coleção "ferramentas" (leitura liberada a quem está logado); se falhar, usa a lista embutida */
+    /* coleção "ferramentas" (leitura liberada a quem está logado). Usa a última lista guardada no aparelho (12 h) e só então o Firestore,
+       que é o pedaço mais pesado da página; se falhar, usa a lista embutida. */
     async ferramentas() {
+      let c = null; try { c = JSON.parse(localStorage.getItem('cm_ferramentas') || 'null'); } catch (e) { /* sem cache */ }
+      if (c && Array.isArray(c.l) && c.l.length) { FERRAMENTAS = c.l; if (Date.now() - c.t < 43200000) return { ok: true, dados: c.l }; }
       try {
         const s = await (await fb.firestore()).collection('ferramentas').orderBy('ordem').get();
         const l = s.docs.filter(d => d.data().ativa !== false).map(d => ({ id: d.id, nome: d.data().nome }));
-        if (l.length) { FERRAMENTAS = l; return { ok: true, dados: l }; }
-      } catch (e) { /* usa a lista embutida */ }
+        if (l.length) { FERRAMENTAS = l; try { localStorage.setItem('cm_ferramentas', JSON.stringify({ t: Date.now(), l })); } catch (e) { /* segue */ } return { ok: true, dados: l }; }
+      } catch (e) { /* usa a lista atual */ }
       return { ok: true, dados: FERRAMENTAS };
     },
     /* sem busca: usuários ativos; com busca (nome ou CPF completo): qualquer situação */
@@ -35,68 +39,6 @@ window.TI = (function () {
     auditoria: cursor => Api.get('ti/auditoria', { cursor })
   };
 
-  const CSS = `
-.ti-abas.segmento{display:flex;width:100%;max-width:440px;margin-bottom:18px}.ti-abas button{flex:1}
-.ti-bloq{max-width:520px;margin:12vh auto;text-align:center}.ti-bloq i{font-size:2rem;color:var(--erro)}
-.btn.perigo{color:var(--erro)}.btn.perigo:hover{color:var(--erro);background:var(--erro-fundo)}
-
-/* Permissões: lista à esquerda, editor à direita */
-.ti-grade{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:24px;align-items:start}
-@media(max-width:820px){.ti-grade{grid-template-columns:minmax(0,1fr)}}
-.ti-col .grupo{overflow:hidden;border-radius:14px}
-.ti-gt{margin-top:20px}.ti-col>.grupo-t{margin-left:16px}
-.ti-lista{max-height:min(560px,60vh);overflow:auto}
-.ti-u{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px 8px 16px;text-align:left;font:inherit;color:var(--texto);background:transparent;border:0;cursor:pointer;transition:background-color .15s var(--ease)}
-.ti-u+.ti-u::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:rgba(60,60,67,.18)}
-.ti-u:hover{background:rgba(118,118,128,.07)}.ti-u:active{background:rgba(118,118,128,.16)}
-.ti-u.ativo{background:var(--primaria-suave)}.ti-u.ativo .ti-nm{color:var(--primaria)}
-.ti-u>.fa-chevron-right{font-size:.8rem;color:#C7C7CC}
-.ti-av{flex-shrink:0;display:grid;place-items:center;width:38px;height:38px;font-size:.82rem;font-weight:700;color:var(--primaria);background:var(--primaria-suave);border-radius:50%}
-.ti-av.g{width:56px;height:56px;font-size:1.1rem}
-.ti-tx{flex:1;min-width:0;display:flex;flex-direction:column}
-.ti-nm{font-size:.95rem;font-weight:500;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ti-sub{margin-top:1px;font-size:.76rem;line-height:1.3;color:var(--texto-mudo)}
-.ti-cab{display:flex;align-items:center;gap:14px;padding:16px}
-.ti-cab .ti-nm{font-size:1.1rem;font-weight:600;white-space:normal}
-.ti-seg-l{padding:12px 16px}.ti-seg{display:flex;width:100%}.ti-seg button{flex:1}
-.ti-linha{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;font:inherit;text-align:left;color:var(--texto);background:transparent;border:0;cursor:pointer}
-.ti-linha+.ti-linha::before{content:"";position:absolute;top:0;left:60px;right:0;height:.5px;background:rgba(60,60,67,.18)}
-.ti-linha.livre{cursor:text}
-.ti-in{width:100%;padding:10px 0;font:inherit;font-size:.95rem;color:var(--texto);background:transparent!important;border:0!important;box-shadow:none!important;outline:0}
-.ti-in::placeholder{color:#B4B4B9}
-.ti-sw{-webkit-appearance:none;appearance:none;position:relative;flex-shrink:0;width:46px;height:28px;margin:0;border-radius:999px;background:rgba(120,120,128,.32);cursor:pointer;transition:background-color .25s var(--ease)}
-.ti-sw::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#FFF;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform .25s var(--ease)}
-.ti-sw:checked{background:var(--primaria)}.ti-sw:checked::after{transform:translateX(18px)}
-.ti-sw:focus-visible{outline:2px solid var(--primaria);outline-offset:2px}
-.ti-ret:not(:empty){margin-top:16px}
-.ti-err:not(:empty){margin:0 0 16px}.ti-sh-corpo .linha.ti-invalido{box-shadow:inset 3px 0 0 var(--erro)}.ti-sh-corpo .linha.ti-invalido label{color:var(--erro)}
-.ti-acoes{margin-top:18px}.ti-acoes .btn{width:100%;justify-content:center;padding:13px 16px;font-size:1rem;border-radius:12px}
-.ti-perigo{margin-top:18px}.ti-perigo .ti-linha{justify-content:center;gap:8px;color:var(--erro);font-weight:500}.ti-perigo .ti-linha:hover{background:var(--erro-fundo)}
-.ti-vazio{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 24px;text-align:center;color:var(--texto-mudo);font-size:.88rem}
-.ti-vazio b{margin-top:8px;font-size:1rem;color:var(--texto)}
-.ti-vazio .ic-sq{width:52px;height:52px;border-radius:13px}.ti-vazio .ic-sq i{font-size:1.7rem}
-.ti-lista .vazio,.ti-vazio+.vazio{padding:24px 16px}
-
-/* folhas (Novo acesso, Convite) */
-.ti-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(0,0,0,.38);animation:tiFundo .2s ease}
-@media(min-width:640px){.ti-modal{align-items:center;padding:24px}}
-.ti-sheet{width:min(480px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;background:var(--fundo);border-radius:22px 22px 0 0;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:tiSobe .3s var(--ease)}
-@media(min-width:640px){.ti-sheet{border-radius:22px}}
-.ti-sh-cab{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:14px 16px;background:var(--superficie);border-bottom:.5px solid rgba(60,60,67,.18)}
-.ti-sh-cab h3{font-size:1rem;font-weight:600;text-align:center}
-.ti-txt-btn{padding:6px 4px;font:inherit;font-size:1rem;color:var(--primaria);background:none;border:0;cursor:pointer}
-.ti-txt-btn.forte{justify-self:end;font-weight:600}.ti-txt-btn:first-child{justify-self:start}
-.ti-txt-btn:disabled{opacity:.4}.ti-txt-btn:active{opacity:.6}
-.ti-sh-corpo{overflow:auto;padding:18px 16px 22px;display:flex;flex-direction:column}
-.ti-sh-corpo>*{flex-shrink:0}
-.ti-sh-corpo .grupo-t{margin-top:18px}.ti-sh-corpo .grupo-t:first-child{margin-top:0}
-.ti-sh-corpo .grupo{overflow:hidden;border-radius:14px}
-.ti-sh-corpo .linha .linha-valor select{width:100%;padding:11px 0;font:inherit;font-size:.92rem;text-align:right;text-align-last:right;color:var(--texto-opaco);background:transparent;border:0;outline:0;-webkit-appearance:none;appearance:none;cursor:pointer}
-.ti-cod{padding:3px 8px;font-size:.95rem;letter-spacing:.04em;background:var(--preenchimento);border-radius:8px;user-select:all}
-@keyframes tiFundo{from{opacity:0}to{opacity:1}}
-@keyframes tiSobe{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-html[data-tema=escuro] .alerta-ios{background:rgba(44,44,46,.96)}
-html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
 
   function bloquear(r) {
     const falha = r && !r.ok && r.dados && r.dados.http !== 403 && r.dados.http !== 401;   /* erro do servidor, não falta de permissão */
@@ -326,21 +268,27 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
     folha.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-data]')) e.target.value = fmtData(e.target.value); });
   }
 
+  /* abas, botões e o painel de permissões já vêm no HTML (nada aparece "de repente" quando este script carrega): aqui só se liga o comportamento.
+     opcoes.sessao = Promise com a checagem de perfil (a página a obtém junto com a primeira lista, numa só chamada). */
   async function iniciar(opcoes) {
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    const sessao = API.sessao();   /* a checagem corre em paralelo; abas e botões já ficam no lugar (sem a tela pular) */
-    const pag = document.querySelector('.pagina'), cad = pag.querySelector('section.cartao');
-    const abas = document.createElement('div'); abas.className = 'segmento ti-abas'; abas.setAttribute('role', 'group');
-    abas.innerHTML = '<button type="button" class="ativo" data-a="cad">Cadastros</button><button type="button" data-a="per">Permissões de acesso</button>';
-    const painel = document.createElement('div'); painel.hidden = true; cad.before(abas); cad.after(painel);
-    const pil = document.querySelector('.pilulas'), recarregar = opcoes && opcoes.recarregar;
-    const mk = (cls, icone, rotulo, fn) => { const b = document.createElement('button'); b.className = 'btn' + cls; b.type = 'button'; b.innerHTML = `<i class="fa-solid ${icone}"></i> ${rotulo}`; b.addEventListener('click', fn); pil.prepend(b); return b; };
-    const botoes = [mk('', 'fa-ticket', 'Gerar convite', novoConvite), mk(' principal', 'fa-user-plus', 'Novo acesso', () => novoCadastro(recarregar))];
-    abas.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; }); if (per && !painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); } });
+    const sessao = (opcoes && opcoes.sessao) || API.sessao();
+    const abas = document.getElementById('tiAbas'), cad = document.getElementById('cadastros'), painel = document.getElementById('painelPerm');
+    const recarregar = opcoes && opcoes.recarregar;
+    const bConv = document.getElementById('btnConvite'), bNovo = document.getElementById('btnNovo'), botoes = [bConv, bNovo];
+    bConv.addEventListener('click', novoConvite); bNovo.addEventListener('click', () => novoCadastro(recarregar));
+    abas.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b));
+      const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; });
+      if (!per) return;
+      painel.classList.remove('entra'); void painel.offsetWidth; painel.classList.add('entra');
+      if (!painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); }
+    });
     const s = await sessao;
     if (!s.ok || s.dados.perfil !== 'ti') { bloquear(s); return false; }   /* nega por padrão */
     MEU_UID = s.dados.uid || '';
-    API.ferramentas();
+    /* a lista de ferramentas só é buscada com a tela livre (e quase sempre vem do cache do aparelho) */
+    (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => API.ferramentas(), { timeout: 5000 });
     return true;
   }
   return { iniciar, API, confirmar, editarFicha, uid: () => MEU_UID };

@@ -105,10 +105,16 @@ async function verificarAppCheck(req) {
   if (!t) throw new ErroHttp(401, 'Verificação do aplicativo ausente.');
   try { iniciar(); await admin.appCheck().verifyToken(String(t)); } catch (e) { throw new ErroHttp(401, 'Verificação do aplicativo inválida.'); }
 }
+/* Leituras (GET) do painel TI repetidas com o mesmo token em poucos segundos (trocar de aba, "carregar mais") reaproveitam a
+   verificação anterior: poupa a checagem de revogação no Auth e a leitura do perfil no Firestore. Dura segundos e vive só
+   nesta instância; gravações (POST) sempre verificam de novo. Uma desativação pode levar até CACHE_TI_MS para valer nas leituras. */
+const CACHE_TI_MS = 15000, cacheTi = new Map();
 async function autenticar(req, op) {
   const m = /^Bearer\s+(\S+)$/.exec(req.headers.authorization || '');
   if (!m) throw new ErroHttp(401, 'Sessão ausente. Entre novamente.');
   if (process.env.APPCHECK_ENFORCE === 'true') await verificarAppCheck(req);
+  const usaCache = op.ti && !op.ferramenta && req.method === 'GET';
+  if (usaCache) { const c = cacheTi.get(m[1]); if (c && c.ate > Date.now()) return c.ctx; cacheTi.delete(m[1]); }
   let t;
   try { t = await auth().verifyIdToken(m[1], true); }
   catch (e) { throw new ErroHttp(401, 'Sessão inválida ou encerrada. Entre novamente.'); }
@@ -121,7 +127,13 @@ async function autenticar(req, op) {
     const f = Array.isArray(t.ferramentas) ? t.ferramentas : [];
     if (t.status !== 'ativo' || (t.perfil !== 'ti' && !f.includes(op.ferramenta))) throw new ErroHttp(403, 'Você não tem acesso a esta ferramenta.');
   }
-  return { uid: t.uid, token: t };
+  const ctx = { uid: t.uid, token: t };
+  if (usaCache) {
+    const agora = Date.now();
+    if (cacheTi.size >= 200) for (const [k, v] of cacheTi) if (v.ate <= agora) cacheTi.delete(k);
+    if (cacheTi.size < 200) cacheTi.set(m[1], { ate: agora + CACHE_TI_MS, ctx });
+  }
+  return ctx;
 }
 
 /* rota({ metodos, ti?, ferramenta?, publica?, opcional? }, async (ctx, req) => dados).

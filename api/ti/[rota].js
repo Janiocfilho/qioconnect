@@ -11,6 +11,7 @@ const ROTAS = {
   exportar: require('../_ti/exportar.js'),
   ficha: require('../_ti/ficha.js'),
   limpeza: require('../_ti/limpeza.js'),
+  painel: require('../_ti/painel.js'),
   permissoes: require('../_ti/permissoes.js'),
   resumo: require('../_ti/resumo.js'),
   sessao: require('../_ti/sessao.js'),

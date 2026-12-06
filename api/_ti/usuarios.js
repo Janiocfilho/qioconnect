@@ -78,3 +78,4 @@ async function criar(ctx, req) {
 }
 
 module.exports = rota({ metodos: ['GET', 'POST'], ti: true }, (ctx, req) => req.method === 'GET' ? listar(req) : criar(ctx, req));
+module.exports.listar = listar;   /* reaproveitado por /api/ti/painel */

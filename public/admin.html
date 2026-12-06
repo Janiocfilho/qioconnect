@@ -10,11 +10,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="icons.css?v=8">
-<link rel="stylesheet" href="estilo.css?v=8">
-<link rel="stylesheet" href="tema.css?v=8">
-<script src="tema.js?v=8"></script>
-<script src="lib.js?v=8"></script>
+<link rel="stylesheet" href="icons.css?v=9">
+<link rel="stylesheet" href="estilo.css?v=9">
+<link rel="stylesheet" href="tema.css?v=9">
+<link rel="stylesheet" href="ti.css?v=9">
+<script src="tema.js?v=9"></script>
+<script defer src="lib.js?v=9"></script>
 <style>.ficha-grade .nd{font-weight:400;color:var(--texto-mudo)}
 /* celular: lista em duas linhas por pessoa, abas que rolam de lado, botões do topo em grade */
 @media(max-width:640px){
@@ -36,9 +37,9 @@
 }</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script defer src="firebase.js?v=8"></script>
-<script defer src="auth.js?v=8"></script>
-<script defer src="ti.js?v=8"></script>
+<script defer src="firebase.js?v=9"></script>
+<script defer src="auth.js?v=9"></script>
+<script defer src="ti.js?v=9"></script>
 </head>
 <body class="t-adm">
 <div class="pagina">
@@ -49,13 +50,17 @@
       <p class="unidade-sub" id="unidadeSub"></p>
     </div>
     <div class="pilulas">
+      <button class="btn principal" type="button" id="btnNovo"><i class="fa-solid fa-user-plus"></i> Novo acesso</button>
+      <button class="btn" type="button" id="btnConvite"><i class="fa-solid fa-ticket"></i> Gerar convite</button>
       <button class="btn" type="button" id="btnExportar"><i class="fa-solid fa-file-excel"></i> Exportar lista (XLSX)</button>
     </div>
   </header>
 
-  <div class="alerta aviso" id="avisoNovo" role="status" hidden><i class="fa-solid fa-bell"></i><span></span></div>
+  <div class="aviso-wrap" id="avisoWrap"><div class="alerta aviso" id="avisoNovo" role="status"><i class="fa-solid fa-bell"></i><span></span></div></div>
 
-  <section class="cartao entra" style="--cols:40px minmax(0,1fr) 130px 110px 20px">
+  <div class="segmento ti-abas" id="tiAbas" role="group"><button type="button" class="ativo" data-a="cad">Cadastros</button><button type="button" data-a="per">Permissões de acesso</button></div>
+
+  <section class="cartao entra" id="cadastros" style="--cols:40px minmax(0,1fr) 130px 110px 20px">
     <div class="controles">
       <div class="segmento" id="abas" role="group" aria-label="Filtrar por situação">
         <button type="button" data-status="pendente" class="ativo">Pendentes<em id="n-pendente"></em></button>
@@ -66,15 +71,18 @@
       <label class="busca"><i class="fa-solid fa-magnifying-glass"></i><input id="busca" type="search" placeholder="Buscar por nome ou CPF completo" aria-label="Buscar por nome ou CPF completo" autocomplete="off"></label>
     </div>
     <div class="cols" aria-hidden="true"><span></span><span>Nome</span><span class="c">Recebido em</span><span class="c">Situação</span><span></span></div>
-    <div class="lista" id="lista" aria-live="polite"><p class="vazio">Carregando…</p></div>
+    <div class="lista" id="lista" aria-live="polite" aria-busy="true"><div class="item sk" aria-hidden="true"><div class="item-topo"><span class="avatar"></span><span class="item-info"><span class="sk-b" style="width:52%"></span><span class="sk-b" style="width:34%"></span></span><span class="c data"><span class="sk-b sk-data"></span></span><span><span class="sk-b sk-tag"></span></span><i></i></div></div><div class="item sk" aria-hidden="true"><div class="item-topo"><span class="avatar"></span><span class="item-info"><span class="sk-b" style="width:44%"></span><span class="sk-b" style="width:28%"></span></span><span class="c data"><span class="sk-b sk-data"></span></span><span><span class="sk-b sk-tag"></span></span><i></i></div></div><div class="item sk" aria-hidden="true"><div class="item-topo"><span class="avatar"></span><span class="item-info"><span class="sk-b" style="width:60%"></span><span class="sk-b" style="width:38%"></span></span><span class="c data"><span class="sk-b sk-data"></span></span><span><span class="sk-b sk-tag"></span></span><i></i></div></div><div class="item sk" aria-hidden="true"><div class="item-topo"><span class="avatar"></span><span class="item-info"><span class="sk-b" style="width:38%"></span><span class="sk-b" style="width:30%"></span></span><span class="c data"><span class="sk-b sk-data"></span></span><span><span class="sk-b sk-tag"></span></span><i></i></div></div><div class="item sk" aria-hidden="true"><div class="item-topo"><span class="avatar"></span><span class="item-info"><span class="sk-b" style="width:50%"></span><span class="sk-b" style="width:26%"></span></span><span class="c data"><span class="sk-b sk-data"></span></span><span><span class="sk-b sk-tag"></span></span><i></i></div></div></div>
     <div class="acoes-ficha" style="justify-content:center;padding:12px"><button class="btn" type="button" id="btnMais" hidden>Carregar mais</button></div>
   </section>
+  <div id="painelPerm" hidden></div>
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const esc = Tela.esc, $ = s => document.querySelector(s);
   const lista = $('#lista'), busca = $('#busca');
-  let status = 'pendente', itens = [], unidades = {}, pendentesConhecidos = null, buscaTimer;
+  let status = 'pendente', itens = [], unidades = {}, pendentesConhecidos = null, buscaTimer, seq = 0;
+  const cacheLista = new Map(), voo = new Map();   /* só em memória (a lista tem dados pessoais): troca de aba instantânea e sem repetir chamadas */
+  const SKEL = lista.innerHTML;                    /* os esqueletos já vêm no HTML */
 
   const TAG = { pendente: ['atencao', 'Pendente'], ativo: ['', 'Ativo'], recusado: ['critica', 'Recusado'], desativado: ['neutra', 'Desativado'] };
   const dataHora = ms => ms ? new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
@@ -89,6 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
     unidades: () => Auth.firebase.unidades(),
     resumo: () => Api.get('ti/resumo'),
     listar: (status, q, cursor) => Api.get('ti/usuarios', { status, q, cursor }),
+    painel: status => Api.get('ti/painel', { status }),   /* perfil + contadores + 1ª página, numa chamada só */
     ficha: id => Api.get('ti/ficha', { id }),
     acao: (id, acao, corpo) => Api.post('ti/acao', { id, acao, motivo: corpo && corpo.motivo }),
     excluir: id => Api.post('ti/excluir', { id }),
@@ -98,19 +107,40 @@ document.addEventListener('DOMContentLoaded', function () {
   const HIST_MAX = 5;   /* só as 5 ações mais recentes aparecem na ficha (o servidor também limita) */
 
   /* ---- contadores e aviso de novo cadastro ---- */
+  const CHAVE_CONT = 'cm_ti_cont', cont = { pendente: 0, ativo: 0, recusado: 0, desativado: 0 };
+  function pintarContadores(animar) {
+    Object.keys(cont).forEach(st => {
+      const el = $('#n-' + st), t = cont[st] ? ' ' + cont[st] : '';
+      if (el.textContent === t) return;
+      el.textContent = t;
+      if (animar) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    });
+    const av = $('#avisoNovo'), n = cont.pendente;
+    if (n) av.querySelector('span').textContent = n === 1 ? '1 cadastro aguarda a criação do perfil pela TI.' : n + ' cadastros aguardam a criação do perfil pela TI.';
+    $('#avisoWrap').classList.toggle('on', !!n);
+    av.setAttribute('aria-hidden', n ? 'false' : 'true');
+  }
+  /* números da última visita aparecem na hora (só contagens, nenhum dado pessoal); o servidor corrige em seguida */
+  try { const c = JSON.parse(localStorage.getItem(CHAVE_CONT) || 'null'); if (c) { Object.keys(cont).forEach(k => { cont[k] = Math.max(0, +c[k] || 0); }); pintarContadores(false); } } catch (e) { /* sem cache */ }
+
   async function atualizarResumo(avisar, antecipada) {
     const r = await (antecipada || Admin.resumo()); if (!r.ok) return;
     const d = r.dados;
-    ['pendente', 'ativo', 'recusado', 'desativado'].forEach(s => { const n = d[s === 'pendente' ? 'pendentes' : s + 's']; $('#n-' + s).textContent = n ? ' ' + n : ''; });
+    cont.pendente = d.pendentes; cont.ativo = d.ativos; cont.recusado = d.recusados; cont.desativado = d.desativados;
+    try { localStorage.setItem(CHAVE_CONT, JSON.stringify(cont)); } catch (e) { /* segue */ }
     if (avisar && pendentesConhecidos !== null && d.pendentes > pendentesConhecidos) {
       const novos = d.pendentes - pendentesConhecidos;
       Tela.aviso(novos === 1 ? 'Novo cadastro aguardando liberação' : novos + ' novos cadastros aguardando liberação');
-      if (status === 'pendente' && !lista.querySelector('.item.aberto')) carregar(false, null, true);
+      if (status === 'pendente' && !busca.value.trim() && !lista.querySelector('.item.aberto')) carregar(false, null, true);
     }
     pendentesConhecidos = d.pendentes;
-    const av = $('#avisoNovo');
-    av.hidden = !d.pendentes;
-    if (d.pendentes) av.querySelector('span').textContent = d.pendentes === 1 ? '1 cadastro aguarda a criação do perfil pela TI.' : d.pendentes + ' cadastros aguardam a criação do perfil pela TI.';
+    pintarContadores(true);
+  }
+  /* depois de uma ação a tela já se ajusta sozinha; o servidor só confirma em segundo plano */
+  function moverContador(de, para) {
+    if (de && cont[de] > 0) cont[de]--;
+    if (para) cont[para]++;
+    pendentesConhecidos = cont.pendente; pintarContadores(true);
   }
 
   /* ---- lista ---- */
@@ -125,19 +155,55 @@ document.addEventListener('DOMContentLoaded', function () {
         <span style="text-align:center"><span class="tag ${cls}">${rot}</span></span>
         <i class="fa-solid fa-chevron-down seta" aria-hidden="true"></i>
       </button>
-      <div class="item-corpo"><div class="item-interno"><div class="item-conteudo" data-corpo><p class="vazio">Carregando ficha…</p></div></div></div>
+      <div class="item-corpo"><div class="item-interno"><div class="item-conteudo" data-corpo><div class="sk-ficha" aria-label="Carregando ficha"><span class="sk-b"></span><span class="sk-b"></span><span class="sk-b"></span><span class="sk-b"></span><span class="sk-b"></span></div></div></div></div>
     </div>`;
   }
-  async function carregar(mais, antecipada, silencioso) {
-    const q = busca.value.trim();
-    const r = await (antecipada || Admin.listar(status, q, mais ? proximo : ''));
-    if (!r.ok) { if (!mais) lista.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar a lista.')}</p>`; else Tela.aviso(r.dados.erro || 'Falha ao carregar'); return; }
-    const novos = r.dados.itens; proximo = r.dados.proximo || null;
-    itens = mais ? itens.concat(novos) : novos;
-    if (mais) lista.insertAdjacentHTML('beforeend', novos.map(linha).join(''));
-    else lista.innerHTML = itens.length ? itens.map(linha).join('') : `<p class="vazio">${q ? 'Nenhum cadastro encontrado para esta busca.' : 'Nenhum cadastro nesta situação.'}</p>`;
+  const assinatura = l => l.map(u => [u.id, u.status, u.nome, u.atualizadoEm].join('~')).join('|');
+  const ocupado = (b, sim) => { b.disabled = sim; sim ? b.setAttribute('aria-busy', 'true') : b.removeAttribute('aria-busy'); };
+
+  /* mesma consulta pedida duas vezes ao mesmo tempo (ex.: passar o mouse na aba e clicar) vira uma chamada só */
+  function listarUnica(st, q, cursor) {
+    if (cursor) return Admin.listar(st, q, cursor);
+    const k = st + '|' + q; if (voo.has(k)) return voo.get(k);
+    const p = Admin.listar(st, q, '').finally(() => voo.delete(k)); voo.set(k, p); return p;
+  }
+  /* desenha a lista; só as linhas novas animam (quem já estava na tela não pisca) */
+  function desenhar(d, q, animarTodas) {
+    const antes = new Set([...lista.querySelectorAll('.item[data-id]')].map(n => n.dataset.id));
+    itens = d.itens.slice(); proximo = d.proximo;
+    lista.innerHTML = itens.length ? itens.map(linha).join('') : `<p class="vazio aparece">${q ? 'Nenhum cadastro encontrado para esta busca.' : 'Nenhum cadastro nesta situação.'}</p>`;
     $('#btnMais').hidden = !proximo;
-    if (!silencioso) Tela.entrar(lista.querySelectorAll('.item'), 10);   /* atualização em segundo plano não repete a animação */
+    Tela.entrar([...lista.querySelectorAll('.item')].filter(n => animarTodas || !antes.has(n.dataset.id)), 10);
+  }
+  async function carregar(mais, antecipada, silencioso) {
+    const q = busca.value.trim(), k = status + '|' + q, meu = ++seq, btn = $('#btnMais');
+    let mostrouCache = false;
+    if (!mais && !antecipada && !silencioso) {
+      const c = cacheLista.get(k);
+      if (c) { desenhar(c, q, true); mostrouCache = true; }                       /* o que já se sabe aparece na hora */
+      else if (lista.querySelector('.item:not(.sk)')) lista.classList.add('carregando');
+      else { lista.innerHTML = SKEL; btn.hidden = true; }
+      lista.setAttribute('aria-busy', 'true');
+    }
+    if (mais) ocupado(btn, true);
+    const r = await (antecipada || listarUnica(status, q, mais ? proximo : ''));
+    if (meu !== seq) return;                                                       /* resposta de uma busca antiga: descarta */
+    lista.classList.remove('carregando'); lista.setAttribute('aria-busy', 'false'); if (mais) ocupado(btn, false);
+    if (!r.ok) { if (!mais && !mostrouCache) lista.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar a lista.')}</p>`; else if (!silencioso) Tela.aviso(r.dados.erro || 'Falha ao carregar'); return; }
+    const novos = r.dados.itens;
+    if (mais) {
+      itens = itens.concat(novos); proximo = r.dados.proximo || null;
+      const ini = lista.children.length;
+      lista.insertAdjacentHTML('beforeend', novos.map(linha).join(''));
+      Tela.entrar([...lista.children].slice(ini), 10);                              /* só as linhas novas animam */
+      btn.hidden = !proximo; cacheLista.set(k, { itens: itens.slice(), proximo });
+      return;
+    }
+    const dados = { itens: novos, proximo: r.dados.proximo || null };
+    cacheLista.set(k, dados);
+    if (mostrouCache && assinatura(novos) === assinatura(itens)) { proximo = dados.proximo; $('#btnMais').hidden = !proximo; return; }   /* nada mudou: não mexe na tela */
+    if ((silencioso || mostrouCache) && lista.querySelector('.item.aberto')) return;   /* não fecha a ficha que alguém está lendo */
+    desenhar(dados, q, !silencioso);
   }
   $('#btnMais').addEventListener('click', () => carregar(true));
 
@@ -180,6 +246,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!r.ok) { corpo.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Erro ao carregar a ficha.')}</p>`; return; }
     item.dataset.carregado = '1'; detalhes.set(id, r.dados);
     corpo.innerHTML = htmlFicha(r.dados.ficha, r.dados.usuario, r.dados.historico);
+    corpo.classList.add('aparece');
   });
 
   lista.addEventListener('click', async e => {
@@ -210,9 +277,8 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!(await TI.confirmar({ titulo: 'Excluir conta?', texto: 'A conta de ' + nome + ' será apagada do banco de dados (login e ficha) e deixará de aparecer no painel. Isso não pode ser desfeito.', ok: 'Excluir', perigo: true }))) return;
       const rot = b.innerHTML; b.disabled = true; b.innerHTML = '<i class="fa-solid fa-trash"></i> Excluindo…'; const r = await Admin.excluir(id); b.disabled = false; b.innerHTML = rot;
       if (!r.ok) { Tela.aviso(r.dados.erro || 'Não foi possível excluir'); ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro || 'Não foi possível excluir.')}</span></div>`; return; }
-      itens = itens.filter(x => x.id !== id); item.remove();
-      if (!lista.children.length) lista.innerHTML = '<p class="vazio">Nenhum cadastro nesta situação.</p>';
-      Tela.aviso('Conta excluída'); atualizarResumo(false); return;
+      sairDaLista(item, id, status, null);
+      Tela.aviso('Conta excluída'); return;
     }
     if (acao === 'desativar' && !(await TI.confirmar({ titulo: 'Desativar acesso?', texto: 'O acesso de ' + nome + ' será desativado e a sessão atual encerrada.', ok: 'Desativar', perigo: true }))) return;
     await executar(id, acao, {}, b, ret);
@@ -229,13 +295,26 @@ document.addEventListener('DOMContentLoaded', function () {
     item.querySelector('.avatar').textContent = iniciais(novo.usuario.nome);
   }
 
+  /* o item recolhe suavemente, os contadores já mudam e as outras abas (cache) são refeitas na próxima visita */
+  function sairDaLista(item, id, de, para) {
+    itens = itens.filter(x => x.id !== id);
+    cacheLista.clear();
+    item.style.setProperty('--h', item.offsetHeight + 'px'); item.classList.add('saindo');
+    const fim = () => { item.remove(); if (!lista.querySelector('.item')) { lista.innerHTML = '<p class="vazio aparece">Nenhum cadastro nesta situação.</p>'; $('#btnMais').hidden = true; } };
+    item.addEventListener('animationend', fim, { once: true }); setTimeout(() => item.isConnected && fim(), 500);
+    moverContador(de, para);
+    atualizarResumo(false);   /* confirma os números no servidor, sem esperar */
+  }
+  const DESTINO = { aprovar: 'ativo', recusar: 'recusado', desativar: 'desativado', reativar: 'ativo' };
   async function executar(id, acao, corpo, botao, ret) {
-    botao.disabled = true;
+    const rot = botao.innerHTML; botao.disabled = true; botao.setAttribute('aria-busy', 'true');
     const r = await Admin.acao(id, acao, corpo);
-    botao.disabled = false;
+    botao.disabled = false; botao.removeAttribute('aria-busy'); botao.innerHTML = rot;
     if (!r.ok) { ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro || 'Não foi possível concluir.')}</span></div>`; return; }
     Tela.aviso({ aprovar: 'Acesso liberado', recusar: 'Cadastro recusado', desativar: 'Acesso desativado', reativar: 'Acesso reativado' }[acao] || 'Pronto');
-    await Promise.all([carregar(false, null, true), atualizarResumo(false)]);
+    const item = botao.closest('.item');
+    if (item && !busca.value.trim()) sairDaLista(item, id, status, DESTINO[acao]);   /* na aba o item muda de situação: sai da lista */
+    else { cacheLista.clear(); await Promise.all([carregar(false, null, true), atualizarResumo(false)]); }   /* numa busca a pessoa continua na lista, com a situação nova */
   }
 
   /* ---- exportação para planilha ---- */
@@ -262,26 +341,36 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('#abas button').forEach(x => x.classList.toggle('ativo', x === b));
     carregar();
   });
+  /* a intenção de clicar (mouse em cima ou dedo encostando) já começa a buscar a aba: quando o clique vem, a lista está pronta */
+  const aquecer = e => {
+    const b = e.target.closest && e.target.closest('#abas button'); if (!b) return;
+    const st = b.dataset.status, k = st + '|';
+    if (cacheLista.has(k) || voo.has(k)) return;
+    listarUnica(st, '', '').then(r => { if (r.ok) cacheLista.set(k, { itens: r.dados.itens, proximo: r.dados.proximo || null }); });
+  };
+  $('#abas').addEventListener('pointerover', aquecer); $('#abas').addEventListener('pointerdown', aquecer);
   busca.addEventListener('input', () => {
     clearTimeout(buscaTimer);
     document.querySelectorAll('#abas button').forEach(x => x.classList.toggle('ativo', !busca.value.trim() && x.dataset.status === status));
-    buscaTimer = setTimeout(carregar, 300);
+    buscaTimer = setTimeout(carregar, 220);
   });
 
   Tela.topo();
   (async function iniciar() {
-    /* a checagem de sessão e as duas primeiras chamadas saem juntas (uma ida ao servidor a menos). Quem autoriza é o servidor:
-       sem perfil TI as chamadas voltam 403 e nada é mostrado. */
-    const antecipadas = { resumo: Admin.resumo(), lista: Admin.listar(status, '', '') };
-    if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(false, null, true), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é exibido */
-    /* nada espera as unidades (baixam o SDK do Firestore): lista e contadores saem na hora, os nomes das unidades entram depois */
+    /* UMA chamada traz a checagem de perfil, os contadores e a primeira página. Quem autoriza é o servidor:
+       sem perfil TI volta 403 e nada é mostrado. */
+    const inicial = Admin.painel(status);
+    const so = campo => inicial.then(r => r.ok ? { ok: true, dados: r.dados[campo] } : r);
+    const sessao = inicial.then(r => r.ok ? { ok: true, dados: { perfil: r.dados.perfil, uid: r.dados.uid } } : r);
+    if (!(await TI.iniciar({ sessao, recarregar: () => { cacheLista.clear(); return Promise.all([carregar(false, null, true), atualizarResumo(false)]); } }))) return; /* sem perfil TI: nada é exibido */
+    /* os nomes das unidades vêm da lista embutida/guardada (na hora); o Firestore só é consultado de vez em quando, com a tela livre */
     Admin.unidades().then(u => {
       if (!u.ok) return;
       u.dados.forEach(x => unidades[x.id] = x.nome);
       /* só troca o texto dos nomes das unidades; refazer a lista piscava na tela */
-      lista.querySelectorAll('.item').forEach(el => { const x = itens.find(i => i.id === el.dataset.id), inf = el.querySelector('.item-info'); if (x && inf) inf.innerHTML = infoLinha(x); });
+      lista.querySelectorAll('.item[data-id]').forEach(el => { const x = itens.find(i => i.id === el.dataset.id), inf = el.querySelector('.item-info'); if (x && inf) inf.innerHTML = infoLinha(x); });
     });
-    await Promise.all([atualizarResumo(false, antecipadas.resumo), carregar(false, antecipadas.lista)]);
+    await Promise.all([atualizarResumo(false, so('resumo')), carregar(false, so('lista'))]);
     setInterval(() => { if (!document.hidden) atualizarResumo(true); }, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizarResumo(true); });
   })();
