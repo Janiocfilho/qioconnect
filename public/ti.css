@@ -102,3 +102,12 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}
 .ti-lista{transition:opacity .15s var(--ease)}.ti-lista.carregando{opacity:.5;pointer-events:none}
 #tiEd.aparece{animation:subir .3s var(--ease) both}
 .btn .spinner{margin-right:2px}
+
+/* ===== ícones do Painel TI: proporção iOS (quadradinho ~30 px, glifo ~60 %; os ícones em traço pedem 1em um pouco maior que o texto) ===== */
+.ti-linha .ic-sq{width:30px;height:30px;border-radius:7px}
+.ti-linha .ic-sq i{font-size:18px}
+.ti-vazio .ic-sq{width:56px;height:56px;border-radius:13px}.ti-vazio .ic-sq i{font-size:32px}
+.pilulas .btn i,.acoes-ficha .btn i,.ti-acoes .btn i{font-size:1.05rem}
+.pilulas .btn,.acoes-ficha .btn,.ti-acoes .btn{gap:6px}
+.ti-u>i.fa-chevron-right{font-size:.95rem;color:var(--texto-mudo)}
+.alerta>i{font-size:1.1rem}

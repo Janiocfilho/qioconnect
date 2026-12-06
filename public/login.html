@@ -9,18 +9,18 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="icons.css?v=10">
-<link rel="stylesheet" href="estilo.css?v=10">
-<link rel="stylesheet" href="tema.css?v=10">
+<link rel="stylesheet" href="icons.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="tema.css?v=11">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
-<script src="tema.js?v=10"></script>
+<script src="tema.js?v=11"></script>
 <style>html.verificando .auth-cartao{visibility:hidden}</style>
 <script>try{if(localStorage.getItem('cm_sessao')==='1'){document.documentElement.classList.add('verificando');setTimeout(function(){document.documentElement.classList.remove('verificando')},4000)}}catch(e){}</script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script defer src="firebase.js?v=10"></script>
-<script defer src="auth.js?v=10"></script>
+<script defer src="firebase.js?v=11"></script>
+<script defer src="auth.js?v=11"></script>
 </head>
 <body>
 <main class="auth-pagina">
@@ -35,7 +35,7 @@
       <div class="grupos um"><section class="grupo-bloco"><div class="grupo">
         <div class="linha"><label for="cpf">CPF</label><div class="linha-valor"><input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" maxlength="14" required></div><div class="msg-erro" id="cpf-erro" role="alert"></div></div>
         <div class="linha"><label for="senha">Senha</label><div class="linha-valor"><input id="senha" name="senha" type="password" autocomplete="current-password" maxlength="128" required>
-          <button type="button" class="ver-senha" data-alvo="senha" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div><div class="msg-erro" id="senha-erro" role="alert"></div></div>
+          <button type="button" class="ver-senha" data-alvo="senha" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button></div><div class="msg-erro" id="senha-erro" role="alert"></div></div>
       </div></section></div>
       <div class="auth-acoes"><button class="btn principal" type="submit" id="entrarCpf">Entrar</button></div>
       <p class="auth-link"><button type="button" class="link-botao" id="esqueci">Esqueci minha senha</button></p>

@@ -10,15 +10,15 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="icons.css?v=10">
+<link rel="stylesheet" href="icons.css?v=11">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
-<script src="tema.js?v=10"></script>
+<script src="tema.js?v=11"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script defer src="firebase.js?v=10"></script>
-<script defer src="auth.js?v=10"></script>
+<script defer src="firebase.js?v=11"></script>
+<script defer src="auth.js?v=11"></script>
 <style>
 :root{
 --primaria:#125D3A;--primaria-escura:#0B4028;--primaria-suave:rgba(18,93,58,.12);
@@ -199,7 +199,7 @@ html.verificando #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-
 @keyframes girar-tela{to{transform:rotate(360deg)}}
 .avatar-usuario i{font-size:1rem;}
 </style>
-<link rel="stylesheet" href="tema.css?v=10">
+<link rel="stylesheet" href="tema.css?v=11">
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite">
@@ -437,7 +437,7 @@ function agendarPrefetch(){
   const ir=()=>{
     /* as URLs levam o mesmo "?v=" das páginas: sem isso o prefetch ia para o cache errado e não adiantava */
     const ehTI=!!document.querySelector("[data-admin]:not([hidden])");
-    ["estilo.css?v=10","tema.css?v=10","lib.js?v=10"].concat(ehTI?["ti.css?v=10","ti.js?v=10"]:[]).concat([...document.querySelectorAll("iframe[data-src]")].map(f=>f.dataset.src)).forEach(h=>{
+    ["estilo.css?v=11","tema.css?v=11","lib.js?v=11"].concat(ehTI?["ti.css?v=11","ti.js?v=11"]:[]).concat([...document.querySelectorAll("iframe[data-src]")].map(f=>f.dataset.src)).forEach(h=>{
       const l=document.createElement("link");l.rel="prefetch";l.href=h;document.head.appendChild(l);
     });
   };

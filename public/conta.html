@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="icons.css?v=10">
-<link rel="stylesheet" href="estilo.css?v=10">
-<link rel="stylesheet" href="tema.css?v=10">
-<script src="tema.js?v=10"></script>
+<link rel="stylesheet" href="icons.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="tema.css?v=11">
+<script src="tema.js?v=11"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script defer src="firebase.js?v=10"></script>
-<script defer src="auth.js?v=10"></script>
+<script defer src="firebase.js?v=11"></script>
+<script defer src="auth.js?v=11"></script>
 </head>
 <body>
 <main class="auth-pagina">
@@ -32,9 +32,9 @@
     <form id="form" novalidate>
       <div class="grupos um"><section class="grupo-bloco"><div class="grupo">
         <div class="linha"><label for="senha">Senha</label><div class="linha-valor"><input id="senha" name="senha" type="password" autocomplete="new-password" maxlength="128" required>
-          <button type="button" class="ver-senha" data-alvo="senha" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div><div class="msg-erro" id="senha-erro" role="alert"></div></div>
+          <button type="button" class="ver-senha" data-alvo="senha" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button></div><div class="msg-erro" id="senha-erro" role="alert"></div></div>
         <div class="linha"><label for="confirmar">Confirmar senha</label><div class="linha-valor"><input id="confirmar" name="confirmar" type="password" autocomplete="new-password" maxlength="128" required>
-          <button type="button" class="ver-senha" data-alvo="confirmar" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div><div class="msg-erro" id="confirmar-erro" role="alert"></div></div>
+          <button type="button" class="ver-senha" data-alvo="confirmar" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button></div><div class="msg-erro" id="confirmar-erro" role="alert"></div></div>
       </div><p class="grupo-r">Mínimo de 8 caracteres, com letra maiúscula, letra minúscula e número. Não use o CPF. Se esquecer, enviamos um link para o e-mail do cadastro.</p></section></div>
       <div class="auth-acoes"><button class="btn principal" type="submit" id="salvar">Salvar senha</button></div>
     </form>

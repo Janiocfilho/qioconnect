@@ -3,14 +3,17 @@
    (token com claim perfil=ti e conferência no Firestore em toda rota). Visual: padrão iOS do site (grupos, linhas, interruptores, folhas e alertas). */
 window.TI = (function () {
   const $ = s => document.querySelector(s), esc = s => Tela.esc(s);
-  const FERR_PADRAO = [['filtro', 'Filtro'], ['indicador', 'Indicadores'], ['pdf_excel', 'PDF / Excel'], ['altas-pendentes', 'Altas pendentes'], ['acessos', 'Sistemas e acessos']];
-  const FERR_VISUAL = { filtro: ['fa-filter', 'ic-azul'], indicador: ['fa-chart-pie', 'ic-laranja'], pdf_excel: ['fa-file-excel', 'ic-verde'], 'altas-pendentes': ['fa-clock', 'ic-vermelho'], acessos: ['fa-link', 'ic-indigo'] };
+  /* nomes, ícones e cores iguais aos do menu do index (cada ferramenta tem a mesma identidade em todo o site) */
+  const FERR_PADRAO = [['filtro', 'Filtro Avançado'], ['indicador', 'Atendimentos'], ['pdf_excel', 'Relatório MP'], ['altas-pendentes', 'Altas Pendentes'], ['acessos', 'Sistemas & Acessos']];
+  const FERR_VISUAL = { filtro: ['fa-sliders', 'ic-roxo'], indicador: ['fa-chart-pie', 'ic-azul'], pdf_excel: ['fa-file-pdf', 'ic-vermelho'], 'altas-pendentes': ['fa-user-doctor', 'ic-verde'], acessos: ['fa-arrow-up-right-from-square', 'ic-laranja'] };
+  const NOME_FERR = Object.fromEntries(FERR_PADRAO);   /* o nome do menu vale mesmo que a coleção "ferramentas" use outro */
+  const nomeFerr = f => NOME_FERR[f.id] || f.nome;
   const visual = id => FERR_VISUAL[id] || ['fa-toolbox', 'ic-cinza'];
   const PERFIS = { usuario: 'Usuário', ti: 'TI' };
   const VINCULOS = ['Estatutário', 'REDA', 'CLT', 'Cargo comissionado', 'Cedido', 'Terceirizado', 'Cooperado', 'Residente', 'Estagiário', 'Voluntário'];
   let MEU_UID = '';
   let FERRAMENTAS = FERR_PADRAO.map(([id, nome]) => ({ id, nome }));
-  try { const c = JSON.parse(localStorage.getItem('cm_ferramentas') || 'null'); if (c && Array.isArray(c.l) && c.l.length) FERRAMENTAS = c.l; } catch (e) { /* lista embutida */ }
+  try { const c = JSON.parse(localStorage.getItem('cm_ferramentas2') || 'null'); if (c && Array.isArray(c.l) && c.l.length) FERRAMENTAS = c.l; } catch (e) { /* lista embutida */ }
   const PRESET = { usuario: ['filtro', 'indicador', 'acessos'], ti: FERR_PADRAO.map(f => f[0]) };
   const aviso = (tipo, icone, msg) => `<div class="alerta ${tipo}"><i class="fa-solid ${icone}"></i><span>${msg}</span></div>`;
   const iniciais = n => String(n || '').split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('').toUpperCase();
@@ -20,12 +23,12 @@ window.TI = (function () {
     /* coleção "ferramentas" (leitura liberada a quem está logado). Usa a última lista guardada no aparelho (12 h) e só então o Firestore,
        que é o pedaço mais pesado da página; se falhar, usa a lista embutida. */
     async ferramentas() {
-      let c = null; try { c = JSON.parse(localStorage.getItem('cm_ferramentas') || 'null'); } catch (e) { /* sem cache */ }
+      let c = null; try { c = JSON.parse(localStorage.getItem('cm_ferramentas2') || 'null'); } catch (e) { /* sem cache */ }
       if (c && Array.isArray(c.l) && c.l.length) { FERRAMENTAS = c.l; if (Date.now() - c.t < 43200000) return { ok: true, dados: c.l }; }
       try {
         const s = await (await fb.firestore()).collection('ferramentas').orderBy('ordem').get();
         const l = s.docs.filter(d => d.data().ativa !== false).map(d => ({ id: d.id, nome: d.data().nome }));
-        if (l.length) { FERRAMENTAS = l; try { localStorage.setItem('cm_ferramentas', JSON.stringify({ t: Date.now(), l })); } catch (e) { /* segue */ } return { ok: true, dados: l }; }
+        if (l.length) { FERRAMENTAS = l; try { localStorage.setItem('cm_ferramentas2', JSON.stringify({ t: Date.now(), l })); } catch (e) { /* segue */ } return { ok: true, dados: l }; }
       } catch (e) { /* usa a lista atual */ }
       return { ok: true, dados: FERRAMENTAS };
     },
@@ -65,7 +68,7 @@ window.TI = (function () {
   /* linha de ferramenta: ícone colorido + nome + interruptor */
   const linhaFerr = (f, marcado, nome) => {
     const [ic, cor] = visual(f.id);
-    return `<label class="ti-linha"><span class="ic-sq ${cor}"><i class="fa-solid ${ic}"></i></span><span class="ti-tx"><span class="ti-nm">${esc(f.nome)}</span></span><input type="checkbox" class="ti-sw"${nome ? ` name="${nome}"` : ''} value="${esc(f.id)}"${marcado ? ' checked' : ''}></label>`;
+    return `<label class="ti-linha"><span class="ic-sq ${cor}"><i class="fa-solid ${ic}"></i></span><span class="ti-tx"><span class="ti-nm">${esc(nomeFerr(f))}</span></span><input type="checkbox" class="ti-sw"${nome ? ` name="${nome}"` : ''} value="${esc(f.id)}"${marcado ? ' checked' : ''}></label>`;
   };
   const vazioEditor = () => `<div class="grupo"><div class="ti-vazio"><span class="ic-sq ic-indigo"><i class="fa-solid fa-user-lock"></i></span><b>Permissões de acesso</b><span>Escolha um usuário na lista para ver e alterar o perfil e as ferramentas que ele acessa.</span></div></div>`;
   const rotuloU = u => [PERFIS[u.perfil] || u.perfil, u.ferramentas.length + ' ferramenta' + (u.ferramentas.length === 1 ? '' : 's'), u.status !== 'ativo' ? u.status : ''].filter(Boolean).join(' · ');

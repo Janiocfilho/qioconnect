@@ -185,7 +185,7 @@ window.Auth = (function () {
       input.type = mostrar ? 'text' : 'password';
       botao.setAttribute('aria-pressed', mostrar);
       botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
-      botao.querySelector('i').className = 'fa-solid ' + (mostrar ? 'fa-eye-slash' : 'fa-eye');
+      botao.querySelector('i').className = 'fa-solid ' + (mostrar ? 'fa-eye' : 'fa-eye-slash');
     });
   };
 
@@ -266,7 +266,7 @@ window.Auth = (function () {
 
   /* campo de senha com botão de mostrar/ocultar (HTML pronto para as telas) */
   A.htmlSenha = (id, rotulo, auto, extra) => `<div class="linha"><label for="${id}">${rotulo}</label><div class="linha-valor"><input id="${id}" name="${id}" type="password" autocomplete="${auto}" maxlength="128" required>
-    <button type="button" class="ver-senha" data-alvo="${id}" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div>${extra || ''}<div class="msg-erro" id="${id}-erro" role="alert"></div></div>`;
+    <button type="button" class="ver-senha" data-alvo="${id}" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i></button></div>${extra || ''}<div class="msg-erro" id="${id}-erro" role="alert"></div></div>`;
   A.ativarVerSenha = raiz => raiz.querySelectorAll('.ver-senha').forEach(b => A.verSenha(b, document.getElementById(b.dataset.alvo)));
 
   return A;
