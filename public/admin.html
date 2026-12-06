@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="icons.css?v=7">
-<link rel="stylesheet" href="estilo.css?v=7">
-<link rel="stylesheet" href="tema.css?v=7">
-<script src="tema.js?v=7"></script>
-<script src="lib.js?v=7"></script>
+<link rel="stylesheet" href="icons.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="tema.css?v=8">
+<script src="tema.js?v=8"></script>
+<script src="lib.js?v=8"></script>
 <style>.ficha-grade .nd{font-weight:400;color:var(--texto-mudo)}
 /* celular: lista em duas linhas por pessoa, abas que rolam de lado, botões do topo em grade */
 @media(max-width:640px){
@@ -36,9 +36,9 @@
 }</style>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script defer src="firebase.js?v=7"></script>
-<script defer src="auth.js?v=7"></script>
-<script defer src="ti.js?v=7"></script>
+<script defer src="firebase.js?v=8"></script>
+<script defer src="auth.js?v=8"></script>
+<script defer src="ti.js?v=8"></script>
 </head>
 <body class="t-adm">
 <div class="pagina">
@@ -66,7 +66,7 @@
       <label class="busca"><i class="fa-solid fa-magnifying-glass"></i><input id="busca" type="search" placeholder="Buscar por nome ou CPF completo" aria-label="Buscar por nome ou CPF completo" autocomplete="off"></label>
     </div>
     <div class="cols" aria-hidden="true"><span></span><span>Nome</span><span class="c">Recebido em</span><span class="c">Situação</span><span></span></div>
-    <div class="lista" id="lista" aria-live="polite"></div>
+    <div class="lista" id="lista" aria-live="polite"><p class="vazio">Carregando…</p></div>
     <div class="acoes-ficha" style="justify-content:center;padding:12px"><button class="btn" type="button" id="btnMais" hidden>Carregar mais</button></div>
   </section>
 </div>
@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (avisar && pendentesConhecidos !== null && d.pendentes > pendentesConhecidos) {
       const novos = d.pendentes - pendentesConhecidos;
       Tela.aviso(novos === 1 ? 'Novo cadastro aguardando liberação' : novos + ' novos cadastros aguardando liberação');
-      if (status === 'pendente' && !lista.querySelector('.item.aberto')) carregar();
+      if (status === 'pendente' && !lista.querySelector('.item.aberto')) carregar(false, null, true);
     }
     pendentesConhecidos = d.pendentes;
     const av = $('#avisoNovo');
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const infoLinha = u => { const un = unidades[u.unidade] || ''; return `<b>${esc(u.nome)}</b><small>${esc([un, u.vinculo, u.origem === 'manual' ? 'criado pela TI' : ''].filter(Boolean).join(' · ') || (u.perfil === 'ti' ? 'TI' : ''))}</small>`; };
   function linha(u) {
     const [cls, rot] = TAG[u.status] || ['neutra', u.status];
-    return `<div class="item entra" data-id="${u.id}">
+    return `<div class="item" data-id="${u.id}">
       <button type="button" class="item-topo" aria-expanded="false">
         <span class="avatar" aria-hidden="true">${esc(iniciais(u.nome))}</span>
         <span class="item-info">${infoLinha(u)}</span>
@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', function () {
       <div class="item-corpo"><div class="item-interno"><div class="item-conteudo" data-corpo><p class="vazio">Carregando ficha…</p></div></div></div>
     </div>`;
   }
-  async function carregar(mais, antecipada) {
+  async function carregar(mais, antecipada, silencioso) {
     const q = busca.value.trim();
     const r = await (antecipada || Admin.listar(status, q, mais ? proximo : ''));
     if (!r.ok) { if (!mais) lista.innerHTML = `<p class="vazio">${esc(r.dados.erro || 'Não foi possível carregar a lista.')}</p>`; else Tela.aviso(r.dados.erro || 'Falha ao carregar'); return; }
@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (mais) lista.insertAdjacentHTML('beforeend', novos.map(linha).join(''));
     else lista.innerHTML = itens.length ? itens.map(linha).join('') : `<p class="vazio">${q ? 'Nenhum cadastro encontrado para esta busca.' : 'Nenhum cadastro nesta situação.'}</p>`;
     $('#btnMais').hidden = !proximo;
-    Tela.entrar(lista.querySelectorAll('.item'), 10);
+    if (!silencioso) Tela.entrar(lista.querySelectorAll('.item'), 10);   /* atualização em segundo plano não repete a animação */
   }
   $('#btnMais').addEventListener('click', () => carregar(true));
 
@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', function () {
     botao.disabled = false;
     if (!r.ok) { ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(r.dados.erro || 'Não foi possível concluir.')}</span></div>`; return; }
     Tela.aviso({ aprovar: 'Acesso liberado', recusar: 'Cadastro recusado', desativar: 'Acesso desativado', reativar: 'Acesso reativado' }[acao] || 'Pronto');
-    await Promise.all([carregar(), atualizarResumo(false)]);
+    await Promise.all([carregar(false, null, true), atualizarResumo(false)]);
   }
 
   /* ---- exportação para planilha ---- */
@@ -273,12 +273,13 @@ document.addEventListener('DOMContentLoaded', function () {
     /* a checagem de sessão e as duas primeiras chamadas saem juntas (uma ida ao servidor a menos). Quem autoriza é o servidor:
        sem perfil TI as chamadas voltam 403 e nada é mostrado. */
     const antecipadas = { resumo: Admin.resumo(), lista: Admin.listar(status, '', '') };
-    if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é exibido */
+    if (!(await TI.iniciar({ recarregar: () => Promise.all([carregar(false, null, true), atualizarResumo(false)]) }))) return; /* sem perfil TI: nada é exibido */
     /* nada espera as unidades (baixam o SDK do Firestore): lista e contadores saem na hora, os nomes das unidades entram depois */
     Admin.unidades().then(u => {
       if (!u.ok) return;
       u.dados.forEach(x => unidades[x.id] = x.nome);
-      if (itens.length && !lista.querySelector('.item.aberto')) lista.innerHTML = itens.map(linha).join('');
+      /* só troca o texto dos nomes das unidades; refazer a lista piscava na tela */
+      lista.querySelectorAll('.item').forEach(el => { const x = itens.find(i => i.id === el.dataset.id), inf = el.querySelector('.item-info'); if (x && inf) inf.innerHTML = infoLinha(x); });
     });
     await Promise.all([atualizarResumo(false, antecipadas.resumo), carregar(false, antecipadas.lista)]);
     setInterval(() => { if (!document.hidden) atualizarResumo(true); }, 30000);

@@ -328,10 +328,7 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
 
   async function iniciar(opcoes) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    const s = await API.sessao();
-    if (!s.ok || s.dados.perfil !== 'ti') return bloquear(s);   /* nega por padrão */
-    MEU_UID = s.dados.uid || '';
-    API.ferramentas();
+    const sessao = API.sessao();   /* a checagem corre em paralelo; abas e botões já ficam no lugar (sem a tela pular) */
     const pag = document.querySelector('.pagina'), cad = pag.querySelector('section.cartao');
     const abas = document.createElement('div'); abas.className = 'segmento ti-abas'; abas.setAttribute('role', 'group');
     abas.innerHTML = '<button type="button" class="ativo" data-a="cad">Cadastros</button><button type="button" data-a="per">Permissões de acesso</button>';
@@ -340,6 +337,10 @@ html[data-tema=escuro] .ti-sh-cab{background:var(--superficie)}`;
     const mk = (cls, icone, rotulo, fn) => { const b = document.createElement('button'); b.className = 'btn' + cls; b.type = 'button'; b.innerHTML = `<i class="fa-solid ${icone}"></i> ${rotulo}`; b.addEventListener('click', fn); pil.prepend(b); return b; };
     const botoes = [mk('', 'fa-ticket', 'Gerar convite', novoConvite), mk(' principal', 'fa-user-plus', 'Novo acesso', () => novoCadastro(recarregar))];
     abas.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; abas.querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); const per = b.dataset.a === 'per'; cad.hidden = per; painel.hidden = !per; botoes.forEach(x => { x.hidden = per; }); if (per && !painel.dataset.ok) { painel.dataset.ok = 1; montarPermissoes(painel, recarregar); } });
+    const s = await sessao;
+    if (!s.ok || s.dados.perfil !== 'ti') { bloquear(s); return false; }   /* nega por padrão */
+    MEU_UID = s.dados.uid || '';
+    API.ferramentas();
     return true;
   }
   return { iniciar, API, confirmar, editarFicha, uid: () => MEU_UID };
