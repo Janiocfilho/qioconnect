@@ -190,8 +190,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (acao === 'exportar') return exportar([id], 'ficha-' + id);
     if (acao === 'editar') {
-      const d = detalhes.get(id); if (!d) return;
-      return TI.editarFicha({ ficha: d.ficha, usuario: d.usuario, unidades: Object.entries(unidades), aoSalvar: novo => aplicarEdicao(item, id, novo) });
+      /* qualquer falha aparece na tela (antes o clique não fazia nada e o erro ficava só no console) */
+      const falha = m => { ret.innerHTML = `<div class="alerta erro" style="margin-top:12px"><i class="fa-solid fa-circle-exclamation"></i><span>${esc(m)}</span></div>`; };
+      try {
+        let d = detalhes.get(id);
+        if (!d) { const r = await Admin.ficha(id); if (!r.ok) return falha(r.dados.erro || 'Não foi possível carregar a ficha.'); d = r.dados; detalhes.set(id, d); }
+        if (!window.TI || typeof TI.editarFicha !== 'function') return falha('Arquivo ti.js desatualizado. Atualize a página com Ctrl+F5.');
+        TI.editarFicha({ ficha: d.ficha, usuario: d.usuario || { id, nome }, unidades: Object.entries(unidades), aoSalvar: novo => aplicarEdicao(item, id, novo) });
+      } catch (err) { console.error('[editar ficha]', err); falha('Não foi possível abrir a edição: ' + (err && err.message ? err.message : err)); }
+      return;
     }
     if (acao === 'recusar') {
       ret.innerHTML = `<form class="recusa-form" style="margin-top:12px"><input type="text" maxlength="300" placeholder="Motivo da recusa (aparece para o usuário)" aria-label="Motivo da recusa" required><button class="btn principal" type="submit">Confirmar recusa</button></form>`;
