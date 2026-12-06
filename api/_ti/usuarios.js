@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('crypto');
-const { rota, db, auth, Timestamp, FieldValue, FieldPath, ErroHttp, corpoDe, texto, hmac, ms, codificarCursor, lerCursor, usuarioPublico, registrarAuditoria, ajustarContadores, sincronizarClaims, ferramentasAtivas } = require('../_lib/admin');
+const { unidadeExiste, rota, db, auth, Timestamp, FieldValue, FieldPath, ErroHttp, corpoDe, texto, hmac, ms, codificarCursor, lerCursor, usuarioPublico, registrarAuditoria, ajustarContadores, sincronizarClaims, ferramentasAtivas } = require('../_lib/admin');
 const { STATUS, PRESET, VINCULOS } = require('../_lib/constantes');
 const { dig, cpfValido, emailValido, normBusca, palavras } = require('../_lib/validar');
 
@@ -48,7 +48,7 @@ async function criar(ctx, req) {
   if (!emailValido(email)) campos.email = 'E-mail inválido.';
   if (!VINCULOS.includes(vinculo)) campos.vinculo = 'Selecione o vínculo.';
   if (c.perfil && c.perfil !== 'usuario') campos.perfil = 'O perfil TI é dado depois, em Permissões.';
-  if (!/^[a-z0-9-]{2,40}$/.test(unidade) || !(await db().collection('unidades').doc(unidade).get()).exists) campos.unidade = 'Unidade não encontrada.';
+  if (!/^[a-z0-9-]{2,40}$/.test(unidade) || !(await unidadeExiste(unidade))) campos.unidade = 'Unidade não encontrada.';
   const ativas = await ferramentasAtivas();
   let ferramentas = Array.isArray(c.ferramentas) ? [...new Set(c.ferramentas.map(String))] : PRESET.usuario.filter(f => ativas.includes(f));
   if (ferramentas.some(f => !ativas.includes(f))) campos.ferramentas = 'Ferramenta inexistente.';

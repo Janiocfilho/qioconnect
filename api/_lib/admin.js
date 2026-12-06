@@ -1,7 +1,7 @@
 'use strict';
 const admin = require('firebase-admin');
 const crypto = require('crypto');
-const { FERRAMENTAS, CAMPO_CONTADOR } = require('./constantes');
+const { FERRAMENTAS, CAMPO_CONTADOR, UNIDADES } = require('./constantes');
 
 class ErroHttp extends Error {
   constructor(status, mensagem, extra) { super(mensagem); this.status = status; this.extra = extra || {}; }
@@ -144,4 +144,7 @@ function rota(op, fn) {
   };
 }
 
-module.exports = { admin, ErroHttp, db, auth, FieldValue, Timestamp, FieldPath, rota, ms, idValido, corpoDe, texto, hmac, codificarCursor, lerCursor, usuarioPublico, registrarAuditoria, ajustarContadores, sincronizarClaims, alterarConta, ferramentasAtivas, nomesDe, limitarPorIp, limitarChave, ipDe, identidade, temSenha, iniciar };
+/* a unidade vale se está no Firestore OU na lista embutida (o banco pode ainda não ter sido semeado) */
+const unidadeExiste = async id => /^[a-z0-9-]{2,40}$/.test(String(id || '')) && (UNIDADES.some(u => u.id === id) || (await db().collection('unidades').doc(id).get()).exists);
+
+module.exports = { unidadeExiste, admin, ErroHttp, db, auth, FieldValue, Timestamp, FieldPath, rota, ms, idValido, corpoDe, texto, hmac, codificarCursor, lerCursor, usuarioPublico, registrarAuditoria, ajustarContadores, sincronizarClaims, alterarConta, ferramentasAtivas, nomesDe, limitarPorIp, limitarChave, ipDe, identidade, temSenha, iniciar };

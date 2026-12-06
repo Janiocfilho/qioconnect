@@ -1,5 +1,5 @@
 'use strict';
-const { rota, db, auth, FieldValue, ErroHttp, corpoDe, hmac, ajustarContadores, registrarAuditoria, sincronizarClaims, limitarPorIp } = require('./_lib/admin');
+const { unidadeExiste, rota, db, auth, FieldValue, ErroHttp, corpoDe, hmac, ajustarContadores, registrarAuditoria, sincronizarClaims, limitarPorIp } = require('./_lib/admin');
 const { validarFicha, regraSenha, normalizarCodigo, codigoValido, palavras, normBusca } = require('./_lib/validar');
 
 /* Cadastro. Duas situações:
@@ -20,8 +20,7 @@ module.exports = rota({ metodos: ['POST'], opcional: true }, async (ctx, req) =>
 
   await limitarPorIp(req, 'cadastro', +process.env.LIMITE_CADASTRO_HORA || 30, 3600e3);
 
-  const un = await db().collection('unidades').doc(ficha.unidade).get();
-  if (!un.exists) throw new ErroHttp(400, 'Revise os campos destacados.', { campos: { unidade: 'Unidade não encontrada.' } });
+  if (!(await unidadeExiste(ficha.unidade))) throw new ErroHttp(400, 'Revise os campos destacados.', { campos: { unidade: 'Unidade não encontrada.' } });
 
   const cpfHash = hmac(ficha.cpf);
   const msgCpf = 'Já existe um cadastro com este CPF. Entre com o CPF e a senha; se esqueceu a senha, use "Esqueci minha senha".';

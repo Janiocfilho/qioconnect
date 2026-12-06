@@ -1,5 +1,5 @@
 'use strict';
-const { rota, db, auth, FieldValue, ErroHttp, corpoDe, idValido, hmac, usuarioPublico, registrarAuditoria } = require('../_lib/admin');
+const { unidadeExiste, rota, db, auth, FieldValue, ErroHttp, corpoDe, idValido, hmac, usuarioPublico, registrarAuditoria } = require('../_lib/admin');
 const { validarFicha, normBusca, palavras } = require('../_lib/validar');
 
 /* TI edita as informações da ficha. Mantém coerentes: usuarios (nome, busca, CPF, unidade, vínculo) e o Firebase Auth
@@ -12,9 +12,9 @@ module.exports = rota({ metodos: ['POST'], ti: true }, async (ctx, req) => {
   if (Object.keys(erros).length) throw new ErroHttp(400, 'Revise os campos destacados.', { campos: erros });
 
   const uRef = db().collection('usuarios').doc(id), fRef = db().collection('fichas').doc(id);
-  const [u, f, un] = await db().getAll(uRef, fRef, db().collection('unidades').doc(ficha.unidade));
+  const [u, f] = await db().getAll(uRef, fRef);
   if (!u.exists) throw new ErroHttp(404, 'Cadastro não encontrado.');
-  if (!un.exists) throw new ErroHttp(400, 'Revise os campos destacados.', { campos: { unidade: 'Unidade não encontrada.' } });
+  if (!(await unidadeExiste(ficha.unidade))) throw new ErroHttp(400, 'Revise os campos destacados.', { campos: { unidade: 'Unidade não encontrada.' } });
 
   const atual = u.data(), antes = f.exists ? f.data() : {};
   const alterados = Object.keys(ficha).filter(k => typeof ficha[k] !== 'boolean' && String(antes[k] == null ? '' : antes[k]) !== String(ficha[k]));
